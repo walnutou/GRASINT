@@ -3,6 +3,8 @@
 dist/
 build/
 __pycache__/
+*/__pycache__/
+.ruff_cache/
 *.pyc
 *.so
 *.pyd
