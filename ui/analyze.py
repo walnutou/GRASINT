@@ -628,8 +628,9 @@ class AnalyzePage(T.Page):
             if cur:
                 self.hist_var.set(cur)
 
+        steps = (st or {}).get("steps") or []
         for i, (dot, txt) in enumerate(self.step_ui):
-            s = st["steps"][i] if st else {"status": "pending", "text": ""}
+            s = steps[i] if i < len(steps) else {"status": "pending", "text": ""}
             sym, col = T.STATUS_STYLE[s["status"]]
             dot.configure(text=sym, text_color=col)
             txt.configure(text=s["text"] or ("ожидает" if s["status"] == "pending" else ""))

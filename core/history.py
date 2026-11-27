@@ -106,6 +106,8 @@ def new_id(path) -> str:
 
 
 def save(state: dict):
+    if not state.get("id"):
+        state["id"] = new_id(state.get("file") or state.get("name") or "entry")
     plain, sealed = _paths(state["id"])
     if not ENABLED:
         return None

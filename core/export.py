@@ -164,8 +164,8 @@ def html_report(state: dict) -> str:
         out.append("<div class='big'>Место не определено</div>")
     sun = state.get("sun")
     if sun:
-        cls = {"ok": "ok", "warn": "warn", "fail": "fail"}.get(sun["status"], "muted")
-        out.append(f"<div class='{cls}'>SunCalc: {e(sun['headline'])}</div>")
+        cls = {"ok": "ok", "warn": "warn", "fail": "fail"}.get(sun.get("status"), "muted")
+        out.append(f"<div class='{cls}'>SunCalc: {e(sun.get('headline') or sun.get('status') or '—')}</div>")
     out.append("</div>")
 
     out.append("<h2>Ход проверки</h2><div class='card'>" + _rows(
@@ -191,7 +191,7 @@ def html_report(state: dict) -> str:
             out.append(f"<div class='muted'>Применены подсказки: {e(', '.join(ap))}</div>")
         out.append("<table><tr><th>Место</th><th>Вероятность</th><th>Статус</th></tr>")
         for i, p in enumerate(clip["places"]):
-            out.append(f"<tr><td>{e(p['city'])}, {e(p['country'])}</td><td>{p['p'] * 100:.0f}%</td>"
+            out.append(f"<tr><td>{e(p.get('city') or p.get('label') or '—')}, {e(p.get('country') or '')}</td><td>{float(p.get('p') or 0) * 100:.0f}%</td>"
                        f"<td>{'отклонена проверкой SunCalc' if i in rej else ''}</td></tr>")
         out.append("</table><div class='muted'>Проценты — оценка модели, а не гарантия.</div></div>")
 
@@ -205,9 +205,10 @@ def html_report(state: dict) -> str:
 
     if sun:
         out.append("<h2>Проверка SunCalc</h2><div class='card'>")
-        out.append(f"<div class='big'>{e(sun['headline'])}</div>")
-        out.append(f"<div class='muted'>{e(sun['when'])} · {sun['lat']:.5f}, {sun['lon']:.5f}</div>")
-        for ln in sun["lines"]:
+        out.append(f"<div class='big'>{e(sun.get('headline') or '—')}</div>")
+        if sun.get("when") and sun.get("lat") is not None and sun.get("lon") is not None:
+            out.append(f"<div class='muted'>{e(str(sun['when']))} · {float(sun['lat']):.5f}, {float(sun['lon']):.5f}</div>")
+        for ln in sun.get("lines") or []:
             out.append(f"<div>{e(ln)}</div>")
         out.append("</div>")
 
@@ -224,7 +225,7 @@ def _name(stem: str, ext: str) -> Path:
 
 
 def save_report(state: dict) -> Path:
-    f = _name(state["id"], ".html")
+    f = _name(state.get("id") or state.get("name") or "report", ".html")
     f.write_text(html_report(state), encoding="utf-8")
     log.info("отчёт сохранён: %s", f)
     return f

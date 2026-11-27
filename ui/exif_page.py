@@ -57,8 +57,10 @@ class ExifPage(T.Page):
             self._lines = []
             self._filter()
             return
-        eng = {"exiftool": f"ExifTool {ex.get('version', '')}", "pillow": "Pillow (запасной режим — установите ExifTool)",
-               "none": "не удалось прочитать"}[ex["tool"]]
+        tool = str(ex.get("tool") or "none")
+        eng = {"exiftool": f"ExifTool {ex.get('version', '')}",
+               "pillow": "Pillow (запасной режим — установите ExifTool)",
+               "none": "не удалось прочитать"}.get(tool, tool)
         self.engine.configure(text=f"Файл: {name}   ·   Источник: {eng}")
 
         # ---- GPS ----
