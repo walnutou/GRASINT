@@ -54,18 +54,18 @@ def _writable(path: Path, label: str):
     return _item(label, "ok", str(path))
 
 
-def _models():
-    try:
-        d = Path(netcfg.model_dir({}))
-    except Exception:  # noqa: BLE001
-        d = paths.MODELS_DIR / "StreetCLIP"
-    if not d.exists():
-        return _item("Модели", "fail", f"нет папки {d}", "укажите папку моделей в настройках")
-    size = sum(f.stat().st_size for f in d.rglob("*") if f.is_file())
-    if size < 1_000_000:
-        return _item("Модели", "warn", f"{d} · {size / 1048576:.1f} МБ — похоже, неполные",
-                     "перекачайте модели")
-    return _item("Модели", "ok", f"{d} · {size / 1048576:.0f} МБ")
+def _models(cfg: dict | None = None):
+    """Модели ищутся и в папке GRASINT, и в общем кэше Hugging Face."""
+    from . import ai_status
+    items = ai_status.status(cfg or {})
+    missing = [i["name"] for i in items if not i["ready"]]
+    ready = len(items) - len(missing)
+    if not missing:
+        return _item("Модели", "ok", f"готово {ready} из {len(items)}")
+    detail = f"готово {ready} из {len(items)} · нет: " + ", ".join(missing)
+    if ready:
+        return _item("Модели", "warn", detail, "скачайте недостающие в Настройках → «Скачать для работы»")
+    return _item("Модели", "fail", detail, "скачайте модели в Настройках → «Скачать для работы»")
 
 
 def _heads():
@@ -106,7 +106,7 @@ def run(cfg: dict | None = None) -> dict:
         _tool("ffprobe", ("-version",), "ffprobe ставится вместе с ffmpeg"),
         _python_module("torch", "PyTorch", "поставьте torch для своей платформы"),
         _python_module("PIL", "Pillow"),
-        _models(),
+        _models(cfg),
         _heads(),
         _writable(paths.CACHE_DIR, "Кэш"),
         _writable(paths.REPORTS_DIR, "Отчёты"),
