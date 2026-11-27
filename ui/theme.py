@@ -243,6 +243,12 @@ class Page(ctk.CTkFrame):
         self._rewrap_job = None
         self.bind("<Configure>", self._on_resize)
 
+    def scroll_top(self):
+        try:
+            self.sf._parent_canvas.yview_moveto(0)
+        except Exception:  # noqa: BLE001
+            pass
+
     def _on_resize(self, _e=None):
         if self._rewrap_job is not None:
             self.after_cancel(self._rewrap_job)

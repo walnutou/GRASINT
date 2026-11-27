@@ -131,6 +131,14 @@ class MapPage(T.Page):
         self.mp_n.set(min(100, self.app.cfg.get("mapillary_limit", 40)))
         self.mp_n.pack(pady=4)
         self.mp_nl.configure(text=f"Снимков: {int(self.mp_n.get())}")
+        col = ctk.CTkFrame(mr, fg_color="transparent")
+        col.pack(side="left", padx=(0, 16))
+        self.cam_rl = T.muted(col, "", 11)
+        self.cam_rl.pack(anchor="w")
+        self.cam_r = T.slider(col, 1, 30, 29, lambda v: self.cam_rl.configure(text=f"Камеры: {int(v)} км"), 190)
+        self.cam_r.set(self.app.cfg.get("cam_radius_km", 5))
+        self.cam_r.pack(pady=4)
+        self.cam_rl.configure(text=f"Камеры: {int(self.cam_r.get())} км")
         self.mp_btn = T.button(mr, "Искать", self._run_mp, "primary", width=110)
         self.mp_btn.pack(side="left", anchor="s", pady=4)
         self.mp_prog = T.progress(self.mp_card, 420)
@@ -138,32 +146,11 @@ class MapPage(T.Page):
         self.mp_status = T.muted(self.mp_card, "", 12, wraplength=780)
         self.mp_status.pack(anchor="w", padx=18, pady=(6, 0))
         self.mp_list = ctk.CTkFrame(self.mp_card, fg_color="transparent", height=0)
-        self.mp_list.pack(fill="x", padx=18, pady=(4, 14))
+        self.mp_list.pack(fill="x", padx=18, pady=(4, 8))
         self._mp_imgs = []
-
-        # ---- публичные камеры ----
-        self.cam_card = T.card(b)
-        self.cam_card.pack(fill="x", padx=PAD, pady=(0, 12))
-        T.label(self.cam_card, "Публичные камеры рядом", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
-        T.muted(self.cam_card, "Используется фото из блока «Камеры и снимки».", 11, wraplength=780).pack(anchor="w", padx=18, pady=(0, 8))
-        self.cam_pick = self.mp_pick
-        cr = ctk.CTkFrame(self.cam_card, fg_color="transparent")
-        cr.pack(fill="x", padx=18)
-        col = ctk.CTkFrame(cr, fg_color="transparent")
-        col.pack(side="left", padx=(0, 12))
-        self.cam_rl = T.muted(col, "", 11)
-        self.cam_rl.pack(anchor="w")
-        self.cam_r = T.slider(col, 1, 30, 29, lambda v: self.cam_rl.configure(text=f"Радиус: {int(v)} км"), 190)
-        self.cam_r.set(self.app.cfg.get("cam_radius_km", 5))
-        self.cam_r.pack(pady=4)
-        self.cam_rl.configure(text=f"Радиус: {int(self.cam_r.get())} км")
-        self.cam_btn = T.button(cr, "Искать камеры", self._run_cams, "primary", width=150)
-        self.cam_btn.pack(side="left", anchor="s", pady=4)
-        self.cam_prog = T.progress(self.cam_card, 420)
-        self.cam_prog.set(0)
-        self.cam_status = T.muted(self.cam_card, "", 12, wraplength=780)
-        self.cam_status.pack(anchor="w", padx=18, pady=(6, 0))
-        self.cam_list = ctk.CTkFrame(self.cam_card, fg_color="transparent", height=0)
+        self.cams_info = T.muted(self.mp_card, "", 12, wraplength=780)
+        self.cams_info.pack(anchor="w", padx=18)
+        self.cam_list = ctk.CTkFrame(self.mp_card, fg_color="transparent", height=0)
         self.cam_list.pack(fill="x", padx=18, pady=(4, 14))
         self._cam_imgs = []
 
@@ -307,7 +294,7 @@ class MapPage(T.Page):
         self._map_key = None
         self._centered = None
         if not getattr(self.app, "_keep_photos", False):
-            for pick in (getattr(self, "mp_pick", None), getattr(self, "cam_pick", None)):
+            for pick in (getattr(self, "mp_pick", None),):
                 if pick is not None:                # новое фото из Analysis: своё фото блока больше не нужно
                     pick.path = None
         if self.map is not None:
@@ -550,27 +537,27 @@ class MapPage(T.Page):
 
     # ---- камеры ----
     def _run_cams(self, after=None):
-        self.cam_btn.configure(state="disabled")
-        self.cam_status.configure(text="", text_color=C["mute"])
+        self.media_btn.configure(state="disabled")
+        self.cams_info.configure(text="", text_color=C["mute"])
         r = int(self.cam_r.get())
         self.app.cfg["cam_radius_km"] = r
         self.app.save_cfg()
 
         def prog(msg, frac):
-            self.cam_prog.pack(anchor="w", padx=18, pady=(8, 0), before=self.cam_status)
-            self.cam_prog.set(frac)
-            self.cam_status.configure(text=msg)
+            self.mp_prog.pack(anchor="w", padx=18, pady=(8, 0), before=self.mp_status)
+            self.mp_prog.set(frac)
+            self.mp_status.configure(text=msg)
 
         def done(err):
-            self.cam_prog.pack_forget()
-            self.cam_btn.configure(state="normal")
+            self.mp_prog.pack_forget()
+            self.media_btn.configure(state="normal")
             if err:
-                self.cam_status.configure(text=err, text_color=C["bad"])
+                self.cams_info.configure(text=err, text_color=C["bad"])
             self.render()
             if after:
                 self.after(150, after)
 
-        photo, at = self._block_args(self.cam_pick)
+        photo, at = self._block_args(self.mp_pick)
         self.app.run_webcams(r, prog, done, at=(at + (self.name.get().strip(),)) if (photo and at) else None,
                              photo=photo)
 
@@ -581,8 +568,8 @@ class MapPage(T.Page):
         self._cam_imgs = []
         if not wc:
             return
-        self.cam_status.configure(text=wc["summary"] + ("  (" + "; ".join(wc["notes"]) + ")" if wc.get("notes") else ""),
-                                  text_color=C["ok"] if wc.get("found") else C["warn"])
+        self.cams_info.configure(text=wc["summary"] + ("  (" + "; ".join(wc["notes"]) + ")" if wc.get("notes") else ""),
+                                 text_color=C["ok"] if wc.get("found") else C["warn"])
         from PIL import Image
 
         for it in wc["items"][:10]:
@@ -1128,13 +1115,11 @@ class MapPage(T.Page):
         for chip in self.city_chips:
             chip.update_chip()
         busy = self.app.busy
-        for pick in (self.mp_pick, self.cam_pick):    # фото из Analysis могло смениться
-            pick.refresh()
+        self.mp_pick.refresh()    # фото из Analysis могло смениться
         extra = self.app.extra_local
         self.mp_btn.configure(state="disabled" if busy or not self.mp_pick.effective()[0] else "normal")
         self._render_mp(extra if (self.mp_pick.override() or not st) else st)
-        self.cam_btn.configure(state="disabled" if busy or not self.cam_pick.effective()[0] else "normal")
-        self._render_cams(extra if (self.cam_pick.override() or not st) else st)
+        self._render_cams(extra if (self.mp_pick.override() or not st) else st)
         self._update_ws_preview()
         self._render_ws(st or self.app.ws_local)
         self._sync_map(center=getattr(self, "_centered", None) != (st or {}).get("id"))

@@ -76,6 +76,7 @@ class SettingsPage(T.Page):
         b, cfg = self.body, app.cfg
         self._api_fields = {}
         self._model_buttons = {}
+        self._cards = []
         T.title(b, "Настройки")
 
         # =========================================================
@@ -427,11 +428,81 @@ class SettingsPage(T.Page):
         self.ex_steps.pack(anchor="w", padx=18)
         T.muted(body, EXAMPLES_TIPS, 12, wraplength=704, justify="left").pack(anchor="w", padx=18, pady=(10, 0))
 
+        self._build_home()
         self.after(100, self.render)
 
     # =========================================================
     # ХЕЛПЕР: сворачивающаяся секция
     # =========================================================
+    
+    GROUPS = [
+        ("Основное", ["Производительность", "Цвет интерфейса"]),
+        ("Поиск и модели", ["Автоматизация поиска", "Скачать для работы", "Ключи API",
+                            "GeoCLIP: параметры", "ExifTool", "Автоматизация: надписи и адрес"]),
+        ("Данные", ["Данные и приватность", "Файлы приложения"]),
+        ("Справка", ["Инструкция", "Terrain: как пользоваться",
+                     "Примеры: как отметить тень и солнце"]),
+    ]
+
+    def _build_home(self):
+        """Двухуровневые настройки: список разделов, внутри — карточки с «Назад»."""
+        for card, _title in self._cards:
+            card.pack_forget()
+        self.home = ctk.CTkFrame(self.body, fg_color="transparent")
+        self.back_bar = ctk.CTkFrame(self.body, fg_color="transparent")
+        T.button(self.back_bar, "‹ Настройки", self._show_home, "quiet", width=140).pack(side="left")
+        self.group_lbl = T.label(self.back_bar, "", 13, C["mute"])
+        self.group_lbl.pack(side="left", padx=10)
+        titles = {t for _c, t in self._cards}
+        used = {t for _n, ts in self.GROUPS for t in ts}
+        groups = list(self.GROUPS)
+        rest = [t for _c, t in self._cards if t not in used]
+        if rest:
+            groups.append(("Прочее", rest))
+        for name, ts in groups:
+            rows = [t for t in ts if t in titles]
+            if not rows:
+                continue
+            block = ctk.CTkFrame(self.home, fg_color="transparent")
+            block.pack(fill="x", padx=PAD, pady=(0, 10))
+            T.muted(block, name.upper(), 9).pack(anchor="w", padx=4, pady=(0, 4))
+            card = T.card(block)
+            card.pack(fill="x")
+            for i, title in enumerate(rows):
+                btn = ctk.CTkButton(card, text=f"{title}   ›", anchor="w", height=42,
+                                    fg_color="transparent", hover_color=C["card2"],
+                                    text_color=C["text"], font=T.font(13),
+                                    command=lambda ts=rows: self._show_group(ts))
+                btn.pack(fill="x", padx=8)
+                if i < len(rows) - 1:
+                    ctk.CTkFrame(card, height=1, fg_color=C["line_soft"]).pack(fill="x", padx=14)
+        self.home.pack(fill="both", expand=True)
+
+    def _show_group(self, titles):
+        self.home.pack_forget()
+        order = {t: i for i, (_c, t) in enumerate(self._cards)}
+        for card, _t in self._cards:
+            card.pack_forget()
+        self.back_bar.pack(fill="x", padx=PAD, pady=(0, 8))
+        self.group_lbl.configure(text=titles[0] if len(titles) == 1 else "")
+        for card, title in self._cards:
+            if title in titles:
+                card.pack(fill="x", padx=PAD, pady=(0, 12))
+        try:
+            self.sf._parent_canvas.yview_moveto(0)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _show_home(self):
+        for card, _t in self._cards:
+            card.pack_forget()
+        self.back_bar.pack_forget()
+        self.home.pack(fill="both", expand=True)
+        try:
+            self.sf._parent_canvas.yview_moveto(0)
+        except Exception:  # noqa: BLE001
+            pass
+
     def _section(self, parent, title, sub="", default_open=False):
         card = T.card(parent)
         card.pack(fill="x", padx=PAD, pady=(0, 12))
@@ -468,6 +539,8 @@ class SettingsPage(T.Page):
 
         if default_open:
             body.pack(fill="x", pady=(0, 14))
+        if hasattr(self, "_cards"):
+            self._cards.append((card, title))
         return card, body
 
     # =========================================================

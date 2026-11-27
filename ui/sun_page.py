@@ -351,60 +351,13 @@ class SunPage(T.Page):
         self.sr_terrain_lbl = T.muted(sr_ter, "", 10, wraplength=420, justify="left")
         self.sr_terrain_lbl.pack(side="left", padx=(10, 0))
 
-        sr_strict = ctk.CTkFrame(self.sr_card, fg_color="transparent")
-        sr_strict.pack(fill="x", padx=18, pady=(4, 0))
-        T.muted(sr_strict, "Строгость:", 11).pack(side="left", padx=(0, 8))
+        # Параметры поиска оставлены в коде, но не показываются: значения по умолчанию.
         self.sr_strict = ctk.StringVar(value="Строго")
-        T.segmented(
-            sr_strict, values=["Мягко", "Строго"], variable=self.sr_strict,
-            command=lambda v: self._sr_terrain_status(),
-            font=T.font(12), fg_color=C["card2"], selected_color=C["accent"],
-            selected_hover_color=C["accent_h"], unselected_color=C["card2"],
-            unselected_hover_color=C["line"], text_color=C["text"], height=28,
-        ).pack(side="left")
-        self.sr_strict_lbl = T.muted(sr_strict, "", 10, wraplength=520, justify="left")
-        self.sr_strict_lbl.pack(side="left", padx=(10, 0))
-
-        presets = ctk.CTkFrame(self.sr_card, fg_color="transparent")
-        presets.pack(fill="x", padx=18, pady=(6, 0))
-        T.muted(presets, "Точность:", 11).pack(side="left", padx=(0, 8))
         self.sr_preset = ctk.StringVar(value="Быстро")
-        T.segmented(
-            presets, values=["Быстро", "Середина", "Снайпер"],
-            variable=self.sr_preset, command=self._sr_preset_changed,
-            font=T.font(12), fg_color=C["card2"], selected_color=C["accent"],
-            selected_hover_color=C["accent_h"], unselected_color=C["card2"],
-            unselected_hover_color=C["line"], text_color=C["text"], height=28,
-        ).pack(side="left")
-
-        grid_row = ctk.CTkFrame(self.sr_card, fg_color="transparent")
-        grid_row.pack(fill="x", padx=18, pady=(4, 0))
-        T.muted(grid_row, "Шаг сетки:", 11).pack(side="left", padx=(0, 8))
         self.sr_grid = ctk.StringVar(value="6°")
-        T.segmented(
-            grid_row, values=["3°", "4°", "5°", "6°"],
-            variable=self.sr_grid, command=lambda v: self._sr_params_changed(),
-            font=T.font(12), fg_color=C["card2"], selected_color=C["accent"],
-            selected_hover_color=C["accent_h"], unselected_color=C["card2"],
-            unselected_hover_color=C["line"], text_color=C["text"], height=28,
-        ).pack(side="left")
-        T.muted(grid_row, "чем меньше — тем точнее", 10).pack(side="left", padx=(10, 0))
-
-        step_row = ctk.CTkFrame(self.sr_card, fg_color="transparent")
-        step_row.pack(fill="x", padx=18, pady=(4, 0))
-        T.muted(step_row, "Шаг времени:", 11).pack(side="left", padx=(0, 8))
         self.sr_step = ctk.StringVar(value="10 мин")
-        T.segmented(
-            step_row, values=["1 мин", "2 мин", "3 мин", "5 мин", "10 мин"],
-            variable=self.sr_step, command=lambda v: self._sr_params_changed(),
-            font=T.font(12), fg_color=C["card2"], selected_color=C["accent"],
-            selected_hover_color=C["accent_h"], unselected_color=C["card2"],
-            unselected_hover_color=C["line"], text_color=C["text"], height=28,
-        ).pack(side="left")
-        T.muted(step_row, "чем меньше — тем точнее, но дольше", 10).pack(side="left", padx=(10, 0))
-
+        self.sr_strict_lbl = T.muted(self.sr_card, "", 10)
         self.sr_est_lbl = T.muted(self.sr_card, "", 11)
-        self.sr_est_lbl.pack(anchor="w", padx=18, pady=(4, 4))
         self._sr_update_estimate()
 
         sr_btn = ctk.CTkFrame(self.sr_card, fg_color="transparent")

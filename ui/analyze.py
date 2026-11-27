@@ -20,8 +20,7 @@ class AnalyzePage(T.Page):
         hero = ctk.CTkFrame(b, fg_color="transparent")
         hero.pack(fill="x", padx=PAD, pady=(26, 8))
         T.label(hero, "СТРАНА И ГОРОД", 22, weight="bold", mono=True).pack(anchor="w")
-        T.muted(hero, "Метаданные → гипотезы → карта → проверка. Загрузите фото.",
-                12).pack(anchor="w", pady=(4, 12))
+        ctk.CTkFrame(hero, height=5, fg_color="transparent").pack()
         steps = ctk.CTkFrame(hero, fg_color="transparent")
         steps.pack(anchor="w")
         for i, name in enumerate(("Метаданные", "Гипотезы", "Карта", "Проверка")):
@@ -164,7 +163,7 @@ class AnalyzePage(T.Page):
         self.banner.pack(fill="x", padx=PAD, pady=(0, 14))
         self.b_head = T.label(self.banner, "Результат появится здесь", 20, weight="bold")
         self.b_head.pack(anchor="w", padx=20, pady=(18, 2))
-        self.b_sub = T.muted(self.banner, "Загрузите фото — приложение само прочитает метаданные.", 13, wraplength=780)
+        self.b_sub = T.muted(self.banner, "", 13, wraplength=780)
         self.b_sub.pack(anchor="w", padx=20)
         self.b_addr = T.muted(self.banner, "", 12, wraplength=780)
         self.b_addr.pack(anchor="w", padx=20, pady=(2, 0))
@@ -688,7 +687,7 @@ class AnalyzePage(T.Page):
         self.b_addr.configure(text=("Адрес: " + addr) if addr else "")
         if not st:
             self.b_head.configure(text="Результат появится здесь")
-            self.b_sub.configure(text="Загрузите фото — приложение само прочитает метаданные.")
+            self.b_sub.configure(text="")
             return
         pt, sun, ex = st.get("point"), st.get("sun"), st.get("exif") or {}
         coords = f"{pt['lat']:.6f}, {pt['lon']:.6f}" if pt else ""

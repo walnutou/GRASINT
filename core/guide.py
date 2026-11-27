@@ -6,7 +6,7 @@ def next_step(st, busy=False):
     if busy or (st and any(s["status"] == "running" for s in st["steps"])):
         return "Идёт анализ — ничего делать не нужно, просто подождите.", None, None
     if not st:
-        return "Перетащите фото в рамку выше или нажмите на неё. Остальное приложение сделает само.", None, None
+        return "", None, None
     pt, sun, gc = st.get("point"), st.get("sun"), st.get("gps_check")
     src = (pt or {}).get("source")
 

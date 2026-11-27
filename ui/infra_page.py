@@ -41,8 +41,6 @@ class InfraPage(T.Page):
         self.running = False
         self.rows = []
         T.title(self.body, self.title_text, sub=self.note_text)
-        T.muted(self.body, "Фото — подсказка типа. Точка, радиус, «Найти». ",
-                12, wraplength=900).pack(anchor="w", padx=PAD, pady=(0, 8))
         if self.kinds:
             bar = ctk.CTkFrame(self.body, fg_color="transparent")
             bar.pack(fill="x", padx=PAD, pady=(0, 12))
@@ -53,8 +51,6 @@ class InfraPage(T.Page):
                 unselected_hover_color=C["card2"], text_color=C["text"])
             self.kind_switch.set(list(self.kinds)[0])
             self.kind_switch.pack(side="left")
-            self.note_lbl = T.muted(bar, self.note_text, 11, wraplength=640)
-            self.note_lbl.pack(side="left", padx=12)
 
         c = T.card(self.body)
         c.pack(fill="x", padx=PAD, pady=(0, 12))
@@ -192,7 +188,6 @@ class InfraPage(T.Page):
             note = ("Поиск дорог и мостов в OpenStreetMap вокруг точки. "
                     "«Определить тип по фото» — подсказка по снимку, не координаты.")
             radius = "5"
-        self.note_lbl.configure(text=note)
         if kind == "rail":
             self.geom_auto.pack_forget()
             self.geom_hint.configure(
@@ -650,7 +645,5 @@ class RoadPage(InfraPage):
     kind = "road"
     title_text = "Дорога и ЖД"
     presets = tuple(infra_search.ROAD_PRESETS)
-    note_text = ("Дороги, мосты, железнодорожные пути, станции и переезды в OpenStreetMap вокруг точки. "
-                 "«Определить тип по фото» — подсказка по снимку (покрытие/тип), не координаты. "
-                 "«Найти объекты ЖД» — отдельное распознавание рельсов, стрелок и платформ.")
+    note_text = "Дороги, мосты, пути и станции в OSM вокруг точки."
     kinds = {"Дорога": "road", "ЖД": "rail"}
