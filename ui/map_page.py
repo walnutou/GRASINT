@@ -16,7 +16,7 @@ from . import inputs
 from . import theme as T
 from .image_viewer import ImageViewer
 from .city_chip import CityChip
-from .dropdown_overlay import DropdownOverlay, ListPickerOverlay
+from .dropdown_overlay import ListPickerOverlay
 from .photo_pick import PhotoPick
 from .theme import C, PAD
 
@@ -75,7 +75,6 @@ class MapPage(T.Page):
             g.grid_columnconfigure(col, weight=1)
         for i, (txt, fn) in enumerate([
             ("OpenStreetMap", lambda la, lo: osm.osm_url(la, lo)),
-            ("Overpass Turbo", lambda la, lo: osm.overpass_turbo_url(self._query(la, lo), la, lo)),
             ("Google Street View", osm.streetview_url), ("Google Maps", osm.gmaps_url),
             ("Mapillary", osm.mapillary_url),
         ]):
@@ -298,54 +297,11 @@ class MapPage(T.Page):
         self.ws_results.pack(fill="x", padx=18, pady=(4, 14))
         self._ws_imgs = []
 
-        # ---- Overpass ----
-        oc = T.card(b)
-        oc.pack(fill="x", padx=PAD, pady=(0, 12))
-        T.label(oc, "Поиск рядом через Overpass", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
-        chip = CityChip(oc, self.app)
-        chip.pack(anchor="w", padx=18, pady=(0, 8))
-        self.city_chips.append(chip)
-        r1 = ctk.CTkFrame(oc, fg_color="transparent")
-        r1.pack(fill="x", padx=18)
-        col = ctk.CTkFrame(r1, fg_color="transparent")
-        col.pack(side="left", padx=(0, 10))
-        T.muted(col, "Название (необязательно)", 11).pack(anchor="w")
-        self.q_entry = T.entry(col, 260, placeholder_text="например: Calle Mayor")
-        self.q_entry.pack(anchor="w")
-        col = ctk.CTkFrame(r1, fg_color="transparent")
-        col.pack(side="left", padx=(0, 10))
-        T.muted(col, "Шаблон", 11).pack(anchor="w")
-        self.preset = ctk.StringVar(value=list(osm.PRESETS)[0])
-        # список шаблонов открывается окном внутри программы: обычное выпадающее меню у нижнего края экрана обрезалось
-        self.preset_btn = T.button(col, self.preset.get(), self._pick_preset, "ghost", width=220)
-        self.preset_btn.pack(anchor="w")
-        col = ctk.CTkFrame(r1, fg_color="transparent")
-        col.pack(side="left")
-        self.rad_l = T.muted(col, "Радиус: 500 м", 11)
-        self.rad_l.pack(anchor="w")
-        self.rad = T.slider(col, 100, 3000, 29, self._rad_changed, 180)
-        self.rad.set(500)
-        self.rad.pack(pady=6)
-        r2 = ctk.CTkFrame(oc, fg_color="transparent")
-        r2.pack(fill="x", padx=18, pady=(10, 4))
-        self.find_btn = T.button(r2, "Найти здесь", self._find, "primary", width=130)
-        self.find_btn.pack(side="left", padx=(0, 8))
-        T.button(r2, "Открыть в Overpass Turbo", lambda: self._open(
-            lambda la, lo: osm.overpass_turbo_url(self._query(la, lo), la, lo)), width=200).pack(side="left")
-        self.find_status = T.muted(r2, "", 12)
-        self.find_status.pack(side="left", padx=12)
-        self.results = ctk.CTkFrame(oc, fg_color="transparent", height=0)
-        self.results.pack(fill="x", padx=18, pady=(4, 16))
-
     def reset(self):
         """Новое фото: координаты, найденные объекты и маркеры прошлого снимка убираются."""
         for v in (self.lat, self.lon, self.name):
             v.set("")
         self._msg("", bad=False)
-        self.find_status.configure(text="")
-        self.find_btn.configure(state="normal")
-        for w in self.results.winfo_children():
-            w.destroy()
         self.mp_status.configure(text="")
         self.mp_prog.pack_forget()
         self._for = None
@@ -1147,36 +1103,8 @@ class MapPage(T.Page):
     def _msg(self, text, bad=True):
         self.err.configure(text=text, text_color=C["bad"] if bad else C["mute"])
 
-    def _pick_preset(self):
-        def done(v):
-            self.preset.set(v)
-            self.preset_btn.configure(text=v)
-        self.app.show_overlay(DropdownOverlay, values=list(osm.ALL_PRESETS), variable=self.preset, command=done,
-                              title="Шаблон поиска",
-                              subtitle="Первые — объекты вокруг точки. С «Маршрут…» по «Крупные склады…» ищется устройство места: "
-                                       "нужное значение вписывается в поле «Название».")
-
-    def _rad_changed(self, v):
-        self.rad_l.configure(text=f"Радиус: {int(v)} м")
-
     def _point(self):
         return parse_latlon(self.lat.get(), self.lon.get())
-
-    def _query(self, la, lo):
-        if osm.is_struct(self.preset.get()):
-            return osm.struct_query(self.preset.get(), self.q_entry.get().strip(), la, lo, int(self.rad.get()))
-        return osm.build_query(la, lo, int(self.rad.get()), self.q_entry.get(), self.preset.get())
-
-    def _open(self, fn):
-        try:
-            la, lo = self._point()
-        except ValueError as e:
-            self._msg(str(e))
-            return
-        self._msg("")
-        url = fn(la, lo)
-        self.app.log.info("открываю в браузере: %s", url[:140])
-        T.open_url(url)
 
     def _confirm(self):
         try:
@@ -1187,62 +1115,6 @@ class MapPage(T.Page):
             return
         self._msg("")
         self.app.confirm_point(la, lo, self.name.get().strip(), go=True)
-
-    def _find(self):
-        try:
-            la, lo = self._point()
-        except ValueError as e:
-            self._msg(str(e))
-            return
-        self._msg("")
-        self.find_btn.configure(state="disabled")
-        self.find_status.configure(text="запрос…")
-        q, url = self._query(la, lo), self.app.cfg["overpass_url"]
-        preset, text, radius = self.preset.get(), self.q_entry.get().strip(), int(self.rad.get())
-
-        def work():
-            try:
-                if osm.is_struct(preset):
-                    res = osm.run_struct(preset, text, la, lo, radius, url)
-                else:
-                    res = osm.run_overpass(q, (la, lo), url)
-                self.app.events.put(("call", lambda: self._show_results(res)))
-            except Exception as e:  # noqa: BLE001
-                self.app.log.exception("Overpass: ошибка запроса")
-                msg = str(e)
-                self.app.events.put(("call", lambda: self._results_error(msg)))
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _results_error(self, msg):
-        self.find_btn.configure(state="normal")
-        self.find_status.configure(text="ошибка: " + msg[:90], text_color=C["bad"])
-
-    def _show_results(self, res):
-        self.find_btn.configure(state="normal")
-        self.find_status.configure(text=f"найдено: {len(res)}", text_color=C["mute"])
-        for w in self.results.winfo_children():
-            w.destroy()
-        if not res:
-            hint = osm.STRUCT.get(self.preset.get(), ("", ""))[1]
-            T.muted(self.results, "Ничего не найдено — это не значит, что такого места нет: OSM здесь может быть не размечен. "
-                                  "Увеличьте радиус" + (f" и проверьте поле «Название»: {hint}." if hint else "."),
-                    12, wraplength=720, justify="left").pack(anchor="w", pady=6)
-        for it in res[:25]:
-            r = ctk.CTkFrame(self.results, fg_color=C["card2"], corner_radius=8)
-            r.pack(fill="x", pady=2)
-            r.grid_columnconfigure(0, weight=1)
-            T.label(r, it["label"], 13, weight="bold").grid(row=0, column=0, sticky="w", padx=12, pady=(6, 0))
-            T.muted(r, f"{it['kind']}  ·  {it['dist_m']} м от точки  ·  {it['lat']:.5f}, {it['lon']:.5f}", 11).grid(
-                row=1, column=0, sticky="w", padx=12, pady=(0, 6))
-            T.button(r, "Подставить", lambda x=it: self._use(x), "ghost", width=100, height=28).grid(
-                row=0, column=1, rowspan=2, padx=10)
-
-    def _use(self, it):
-        self.lat.set(f"{it['lat']:.6f}")
-        self.lon.set(f"{it['lon']:.6f}")
-        self.name.set(it["label"])
-        self._msg("Координаты подставлены — нажмите «Подтвердить точку».", bad=False)
 
     # ---- отрисовка ----
     def render(self):

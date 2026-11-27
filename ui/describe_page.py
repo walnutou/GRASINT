@@ -1,13 +1,18 @@
-"""Страница «Что на фото»: человек отмечает признаки (этажность, тип дома, что рядом) —
-программа ищет в OSM подходящие кварталы вокруг выбранной точки и выдаёт список кандидатов."""
+"""Страница «Что на фото»: поиск объекта по названию в OSM и подбор кварталов по признакам.
+
+Два способа найти место:
+  1. по названию с вывески/карты — где вообще есть объект с таким именем;
+  2. по признакам здания и окружения — какие кварталы похожи на снимок.
+"""
 import threading
 
 import customtkinter as ctk
 
-from core import features, osm, sun_scan
+from core import features, geocode, osm, sun_scan
 from . import inputs
 from . import theme as T
 from .city_chip import CityChip
+from .dropdown_overlay import DropdownOverlay
 from .photo_drop import PhotoDrop
 from .theme import C, PAD
 
@@ -41,6 +46,43 @@ class DescribePage(T.Page):
                 11, wraplength=780, justify="left").pack(anchor="w", padx=18, pady=(0, 2))
         self.ocr_info = T.muted(oc, "Надписи ещё не распознавались.", 12, wraplength=780, justify="left")
         self.ocr_info.pack(anchor="w", padx=18, pady=(4, 12))
+
+        # ---- поиск объекта по названию ----
+        nc = T.card(b)
+        nc.pack(fill="x", padx=PAD, pady=(0, 12))
+        T.label(nc, "Найти объект по названию", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
+        T.muted(nc, "Название с вывески, карты или из OCR: программа ищет его в OpenStreetMap вокруг "
+                    "точки на фото или указанного города.", 11, wraplength=780, justify="left").pack(
+            anchor="w", padx=18, pady=(0, 8))
+        nr = ctk.CTkFrame(nc, fg_color="transparent")
+        nr.pack(fill="x", padx=18)
+        col = ctk.CTkFrame(nr, fg_color="transparent")
+        col.pack(side="left", padx=(0, 10))
+        T.muted(col, "Название (необязательно)", 11).pack(anchor="w")
+        self.osm_name = T.entry(col, 260, placeholder_text="например: Calle Mayor")
+        self.osm_name.pack(anchor="w")
+        col = ctk.CTkFrame(nr, fg_color="transparent")
+        col.pack(side="left", padx=(0, 10))
+        T.muted(col, "Шаблон", 11).pack(anchor="w")
+        self.osm_preset = ctk.StringVar(value=list(osm.PRESETS)[0])
+        self.osm_preset_btn = T.button(col, self.osm_preset.get(), self._osm_pick_preset, "ghost", width=220)
+        self.osm_preset_btn.pack(anchor="w")
+        col = ctk.CTkFrame(nr, fg_color="transparent")
+        col.pack(side="left")
+        self.osm_rad_l = T.muted(col, "Радиус: 500 м", 11)
+        self.osm_rad_l.pack(anchor="w")
+        self.osm_rad = T.slider(col, 100, 3000, 29, self._osm_rad_changed, 180)
+        self.osm_rad.set(500)
+        self.osm_rad.pack(pady=6)
+        nr2 = ctk.CTkFrame(nc, fg_color="transparent")
+        nr2.pack(fill="x", padx=18, pady=(10, 4))
+        self.osm_find_btn = T.button(nr2, "Найти здесь", self._osm_find, "primary", width=130)
+        self.osm_find_btn.pack(side="left", padx=(0, 8))
+        T.button(nr2, "Открыть в Overpass Turbo", lambda: self._osm_turbo(), width=200).pack(side="left")
+        self.osm_status = T.muted(nr2, "", 12)
+        self.osm_status.pack(side="left", padx=12)
+        self.osm_results = ctk.CTkFrame(nc, fg_color="transparent", height=0)
+        self.osm_results.pack(fill="x", padx=18, pady=(4, 16))
 
         self.net_box = ctk.CTkFrame(b, fg_color="transparent")
         self.net_box.pack(fill="x")
@@ -173,6 +215,100 @@ class DescribePage(T.Page):
         self._last = None
         self._shown = 0
         self._rows = []
+
+    # ---- поиск по названию в OSM ----
+    def _osm_pick_preset(self):
+        def done(v):
+            self.osm_preset.set(v)
+            self.osm_preset_btn.configure(text=v)
+        self.app.show_overlay(DropdownOverlay, values=list(osm.ALL_PRESETS), variable=self.osm_preset,
+                              command=done, title="Шаблон поиска",
+                              subtitle="Первые — объекты вокруг точки. С «Маршрут…» ищется устройство места: "
+                                       "нужное значение впишите в поле «Название».")
+
+    def _osm_rad_changed(self, v):
+        self.osm_rad_l.configure(text=f"Радиус: {int(v)} м")
+
+    def _osm_center(self):
+        st = self.app.sess or {}
+        pt = st.get("point") or {}
+        if pt.get("lat") is not None:
+            return float(pt["lat"]), float(pt["lon"])
+        name = (self.city_chip.var.get() or "").strip() or str(self.app.pre.get("city") or "").strip()
+        if not name:
+            raise ValueError("Укажите город в строке «Город» или сначала проанализируйте фото")
+        c = geocode.find_city(name, self.app.get_gaz())
+        if not c:
+            raise ValueError(f"Город «{name}» не найден в справочнике")
+        return float(c["lat"]), float(c["lon"])
+
+    def _osm_query(self, la, lo):
+        if osm.is_struct(self.osm_preset.get()):
+            return osm.struct_query(self.osm_preset.get(), self.osm_name.get().strip(), la, lo, int(self.osm_rad.get()))
+        return osm.build_query(la, lo, int(self.osm_rad.get()), self.osm_name.get(), self.osm_preset.get())
+
+    def _osm_turbo(self):
+        try:
+            la, lo = self._osm_center()
+        except ValueError as e:
+            self.osm_status.configure(text=str(e), text_color=C["bad"])
+            return
+        T.open_url(osm.overpass_turbo_url(self._osm_query(la, lo), la, lo))
+
+    def _osm_find(self):
+        try:
+            la, lo = self._osm_center()
+        except ValueError as e:
+            self.osm_status.configure(text=str(e), text_color=C["bad"])
+            return
+        self.osm_find_btn.configure(state="disabled")
+        self.osm_status.configure(text="запрос…", text_color=C["mute"])
+        q, url = self._osm_query(la, lo), self.app.cfg["overpass_url"]
+        preset, text, radius = self.osm_preset.get(), self.osm_name.get().strip(), int(self.osm_rad.get())
+
+        def work():
+            try:
+                if osm.is_struct(preset):
+                    res = osm.run_struct(preset, text, la, lo, radius, url)
+                else:
+                    res = osm.run_overpass(q, (la, lo), url)
+                self.app.events.put(("call", lambda r=res: self._osm_show(r)))
+            except Exception as e:  # noqa: BLE001
+                self.app.log.exception("Overpass: ошибка запроса")
+                self.app.events.put(("call", lambda m=str(e): self._osm_error(m)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _osm_error(self, msg):
+        self.osm_find_btn.configure(state="normal")
+        self.osm_status.configure(text="ошибка: " + msg[:90], text_color=C["bad"])
+
+    def _osm_show(self, res):
+        self.osm_find_btn.configure(state="normal")
+        self.osm_status.configure(text=f"найдено: {len(res)}", text_color=C["mute"])
+        for w in self.osm_results.winfo_children():
+            w.destroy()
+        if not res:
+            hint = osm.STRUCT.get(self.osm_preset.get(), ("", ""))[1]
+            T.muted(self.osm_results, "Ничего не найдено — в OSM это место может быть не размечено. "
+                                      "Увеличьте радиус" + (f" и проверьте «Название»: {hint}." if hint else "."),
+                    12, wraplength=720, justify="left").pack(anchor="w", pady=6)
+        for it in res[:25]:
+            r = ctk.CTkFrame(self.osm_results, fg_color=C["card2"], corner_radius=8)
+            r.pack(fill="x", pady=2)
+            r.grid_columnconfigure(0, weight=1)
+            T.label(r, it["label"], 13, weight="bold").grid(row=0, column=0, sticky="w", padx=12, pady=(6, 0))
+            T.muted(r, f"{it['kind']}  ·  {it['dist_m']} м  ·  {it['lat']:.5f}, {it['lon']:.5f}", 11).grid(
+                row=1, column=0, sticky="w", padx=12, pady=(0, 6))
+            T.button(r, "На карту", lambda x=it: self._osm_use(x), "ghost", width=100, height=28).grid(
+                row=0, column=1, rowspan=2, padx=10)
+
+    def _osm_use(self, it):
+        if not self.app.sess:
+            self.osm_status.configure(text="Сначала выберите фото или город", text_color=C["bad"])
+            return
+        self.app.confirm_point(it["lat"], it["lon"], it["label"], go=False)
+        self.app.goto("map")
 
     # ---- данные ----
     def _point(self):
