@@ -8,27 +8,25 @@ from .theme import C, PAD
 
 GROUPS = [
     ("Найти место", [
-        ("analyze", "Анализ", "Фото → EXIF → гипотезы GeoCLIP", "camera", "фото", "2 токена"),
-        ("auto", "Авто", "Пакет фото и переписка → 1–2 области", "camera", "фото", "10 токенов"),
-        ("describe", "Что на фото", "Признаки зданий и окружения → кварталы OSM", "describe", "фото", "3 токена"),
-        ("map", "Улица", "Карта, Street View, Mapillary, OCR и камеры", "map", "точка", "2 токена"),
+        ("analyze", "Анализ", "Фото → EXIF → гипотезы GeoCLIP", "camera", "фото", ""),
+        ("describe", "Что на фото", "Признаки зданий и окружения → кварталы OSM", "describe", "фото", ""),
+        ("map", "Улица", "Карта, Street View, Mapillary, OCR и камеры", "map", "точка", ""),
     ]),
     ("Проверить", [
-        ("sun", "Солнце и тень", "SunCalc: время, азимут, совпадение", "sun", "фото", "1 токен"),
-        ("weather", "Погода", "Погода, температура, ветер, сезон", "cloud", "фото", "2 токена"),
-        ("road", "Дорога / ЖД", "Дороги, развязки, рельсы, станции", "road", "точка", "2 токена"),
-        ("terrain", "Местность", "Спутник, вода, берег, горы, растения", "terrain", "фото", "2 токена"),
+        ("sun", "Солнце и тень", "SunCalc: время, азимут, совпадение", "sun", "фото", ""),
+        ("weather", "Погода", "Погода, температура, ветер, сезон", "cloud", "фото", ""),
+        ("road", "Дорога / ЖД", "Дороги, развязки, рельсы, станции", "road", "точка", ""),
+        ("terrain", "Местность", "Спутник, вода, берег, горы, растения", "terrain", "фото", ""),
     ]),
     ("Собрать", [
-        ("investigation", "Расследование", "5–20 фото → общие кластеры и надписи", "investigation", "фото", "3 токена"),
-        ("notebook", "Граф связей", "Все результаты на одном холсте", "graph", "фото", "6 токенов"),
-        ("exif", "EXIF", "Все теги, GPS и ссылки на карты", "exif", "фото", "бесплатно"),
-        ("report", "Отчёт", "Собрать HTML / KML / CSV", "report", "результат", "бесплатно"),
+        ("investigation", "Расследование", "5–20 фото → общие кластеры и надписи", "investigation", "фото", ""),
+        ("notebook", "Граф связей", "Все результаты на одном холсте", "graph", "фото", ""),
+        ("exif", "EXIF", "Все теги, GPS и ссылки на карты", "exif", "фото", ""),
+        ("report", "Отчёт", "Собрать HTML / KML / CSV", "report", "результат", ""),
     ]),
     ("Система", [
-        ("logs", "Логи", "Журнал работы и исходящие запросы", "terminal", "", "бесплатно"),
-        ("admin", "Owner", "Ключи и лицензии", "key", "", "owner"),
-        ("settings", "Настройки", "Режим, модели, ключи, приватность", "settings", "", "бесплатно"),
+        ("logs", "Логи", "Журнал работы и исходящие запросы", "terminal", "", ""),
+        ("settings", "Настройки", "Модели, ключи, приватность", "settings", "", ""),
     ]),
 ]
 
@@ -50,10 +48,12 @@ class ToolsPage(T.Page):
             T.dim(head, f"{len(items)}", 11, mono=True).pack(side="left", padx=(8, 0))
             grid = ctk.CTkFrame(self.body, fg_color="transparent")
             grid.pack(fill="x", padx=PAD)
-            for i in range(3):
+            for i in range(2):
                 grid.grid_columnconfigure(i, weight=1, uniform="tool")
             for idx, (key, name, desc, icon_name, need, cost) in enumerate(items):
-                self._card(grid, idx // 3, idx % 3, key, name, desc, icon_name,
+                if key not in self.app.pages:
+                    continue
+                self._card(grid, idx // 2, idx % 2, key, name, desc, icon_name,
                            need, cost, key in hidden)
 
     def _card(self, parent, r, c, key, name, desc, icon_name, need, cost, disabled=False):
@@ -77,14 +77,13 @@ class ToolsPage(T.Page):
 
         badges = ctk.CTkFrame(inner, fg_color="transparent")
         badges.pack(fill="x", pady=(12, 10))
-        for text, color in ((need, C["mute"]), (cost, C["accent"])):
-            if text:
-                T.label(badges, text, 9, color, fg_color=C["surface2"], corner_radius=6).pack(
-                    side="left", padx=(0, 6), ipadx=6, ipady=2)
+        if need:
+            T.label(badges, need, 9, C["mute"], fg_color=C["surface2"], corner_radius=6).pack(
+                side="left", padx=(0, 6), ipadx=6, ipady=2)
 
         btn = T.button(inner, "Открыть", None if disabled else (lambda k=key: self.app.goto(k)),
                        "ghost", width=110, height=34)
         btn.pack(anchor="w")
         if disabled:
             btn.configure(state="disabled")
-            T.dim(inner, "недоступно в текущем режиме", 9).pack(anchor="w", pady=(4, 0))
+            T.dim(inner, "недоступно", 9).pack(anchor="w", pady=(4, 0))

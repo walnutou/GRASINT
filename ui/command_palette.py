@@ -42,7 +42,6 @@ class CommandPalette(ctk.CTkToplevel):
         self.items += [
             ("_photo", "Открыть фото…"),
             ("_settings", "Настройки"),
-            ("_profile", "Профиль"),
             ("_logs", "Логи"),
             ("_update", "Обновить статус"),
         ]
@@ -113,8 +112,6 @@ class CommandPalette(ctk.CTkToplevel):
                 self.app.pick_file()
             elif key == "_settings":
                 self.app.goto("settings")
-            elif key == "_profile":
-                self.app.goto("profile")
             elif key == "_logs":
                 self.app.goto("logs")
             elif key == "_update":
