@@ -34,3 +34,6 @@ config.json
 *.keystore
 *.pem
 *.key
+
+# локальные скиллы и настройки проекта
+.opencode/
