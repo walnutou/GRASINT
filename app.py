@@ -45,7 +45,6 @@ from ui.weather_page import WeatherPage
 from ui.investigation_page import InvestigationPage
 from ui.notebook_page import NotebookPage
 from ui.infra_page import RoadPage
-from ui.auto_page import AutoPage
 from ui.report_page import ReportPage
 from ui.tools_page import ToolsPage
 from ui import icons
@@ -89,7 +88,7 @@ MAX_FILES = 1
 # Все инструменты остаются в боковой панели, но сгруппированы.
 SIDEBAR_GROUPS = [
     ("", [("analyze", "Страна", "analyze"), ("map", "Улица", "map")]),
-    ("ПОИСК", [("auto", "Авто", "camera"), ("describe", "Что на фото", "describe")]),
+    ("ПОИСК", [("describe", "Что на фото", "describe")]),
     ("ПРОВЕРКА", [("weather", "Погода", "cloud"), ("road", "Дорога", "road"),
                   ("terrain", "Местность", "terrain"), ("sun", "Солнце и тень", "sun")]),
     ("СБОР", [("investigation", "Расследование", "investigation"), ("notebook", "Граф", "graph"),
@@ -101,7 +100,7 @@ SIDEBAR_BOTTOM = [("settings", "Настройки", "settings")]
 NAV = [
     ("analyze", "Страна"), ("map", "Улица"), ("tools", "Инструменты"),
     ("notebook", "Граф"), ("report", "Отчёт"),
-    ("auto", "Авто"), ("describe", "Что на фото"), ("weather", "Погода"),
+    ("describe", "Что на фото"), ("weather", "Погода"),
     ("road", "Дорога"), ("terrain", "Местность"), ("sun", "Солнце и тень"),
     ("investigation", "Расследование"), ("exif", "EXIF"), ("logs", "Логи"),
     ("settings", "Настройки"),
@@ -221,7 +220,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
                          ("investigation", InvestigationPage), ("notebook", NotebookPage),
                          ("exif", ExifPage), ("map", MapPage), ("road", RoadPage),
                          ("terrain", TerrainPage),
-                         ("auto", AutoPage), ("logs", LogsPage),
+                         ("logs", LogsPage),
                          ("tools", ToolsPage), ("report", ReportPage),
                          ("settings", SettingsPage)):
             page = cls(self.container, self)

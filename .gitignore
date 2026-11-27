@@ -1,5 +1,6 @@
 # окружения и сборка
 .venv/
+.venv
 dist/
 build/
 __pycache__/

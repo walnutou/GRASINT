@@ -92,31 +92,6 @@ def _analysis_node(sess, place_result=None):
     return _node("section", "АНАЛИЗ", lines, goto="analyze")
 
 
-def _auto_node(auto):
-    if not auto:
-        return None
-    lines = []
-    conf = auto.get("confidence") or {}
-    if conf.get("level"):
-        gap = conf.get("gap")
-        lines.append(f"уверенность: {conf['level']}" + (f" · отрыв {gap:.1f}" if gap is not None else ""))
-    if auto.get("date") or auto.get("time"):
-        lines.append(f"{auto.get('date') or '—'} {auto.get('time') or '—'} · пояс {auto.get('tz_offset')}")
-    notes = [str(x) for x in (auto.get("notes") or []) if str(x).strip()]
-    filters = auto.get("filters") or []
-    if filters:
-        lines.append(f"отсекло фильтров: {len(filters)}")
-    if notes:
-        lines.extend(notes[:3])
-    ocr = [str(x) for x in (auto.get("ocr") or []) if str(x).strip()]
-    if ocr:
-        lines.append("надписи: " + ", ".join(ocr[:8]))
-    pois = auto.get("pois") or []
-    if pois:
-        lines.append("названия: " + ", ".join(str(h.get("name")) for h in pois[:4] if h.get("name")))
-    return _node("section", "АВТО", lines or ["результат без заметок"], goto="auto")
-
-
 def _terrain_node(verdict):
     if isinstance(verdict, dict) and verdict and "class" not in verdict:
         try:
@@ -479,9 +454,6 @@ def build(*, sess=None, weather=None, describe_rows=None, street_rows=None, road
     if places:
         analysis["children"] = _place_nodes(places, None) + analysis.get("children", [])
     sections = [analysis, what]
-    auto_node = _auto_node(st.get("auto"))
-    if auto_node:
-        sections.append(auto_node)
 
     used = bool((mapillary or {}).get("items") or (webcams or {}).get("items")
                 or (web_search or {}).get("candidates") or street_rows)
