@@ -230,9 +230,9 @@ class SettingsPage(T.Page):
         T.entry(feed_col, 620, textvariable=self.upd_repo_var).pack(anchor="w")
 
         # =========================================================
-        # 4. ТОКЕНЫ И КЛЮЧИ API
+        # 4. КЛЮЧИ API
         # =========================================================
-        card, body = self._section(b, "Токены и ключи API",
+        card, body = self._section(b, "Ключи API",
                                    "Все ключи бесплатные. Без них часть функций просто не запускается — "
                                    "остальное работает.")
         self._api_card, self._api_body = card, body

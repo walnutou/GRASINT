@@ -1309,7 +1309,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.after(120, lambda: self.pages["settings"].flash_missing(kind, names))
 
     def refresh_side_status(self):
-        """Токены — в top bar; внизу только версия и состояние API/ИИ."""
+        """Внизу — версия и состояние API/ИИ."""
         try:
             miss_tok = ai_status.missing_tokens(self.cfg)
             self._api_missing = miss_tok
