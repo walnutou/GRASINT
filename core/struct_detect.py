@@ -106,8 +106,15 @@ def detect(path, say, device="cpu", model_dir=None, thr=0.12, cancel=None):
     with torch.no_grad():
         out = model(**inp)
     side = max(W, H)     # OWL-ViT отдаёт рамки в координатах квадрата по большей стороне
-    res = proc.post_process_object_detection(out, threshold=thr, target_sizes=torch.tensor([[side, side]]).to(dev))[0]
-    dets = [(QUERIES[lb], s, tuple(bx)) for s, lb, bx in zip(res["scores"].tolist(), res["labels"].tolist(), res["boxes"].tolist(), strict=False)]
+    sizes = torch.tensor([[side, side]]).to(dev)
+    post = getattr(proc, "post_process_grounded_object_detection", None)
+    res = (post(out, threshold=thr, target_sizes=sizes, text_labels=[QUERIES]) if post
+           else proc.post_process_object_detection(out, threshold=thr, target_sizes=sizes))[0]
+    labels = res.get("text_labels") or res.get("labels") or []
+    dets = []
+    for sc, lb, bx in zip(res["scores"].tolist(), labels, res["boxes"].tolist(), strict=False):
+        name = lb if isinstance(lb, str) else QUERIES[int(lb)]
+        dets.append((name, sc, tuple(bx)))
     dets = [d for d in dets if (d[2][0] + d[2][2]) / 2 < W and (d[2][1] + d[2][3]) / 2 < H]
     marks = pick_row(dets, W, H)
     log.info("OWL-ViT: рамок %d, в ряду %d", len(dets), len(marks))
