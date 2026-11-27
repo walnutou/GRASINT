@@ -1,0 +1,33 @@
+# окружения и сборка
+.venv/
+dist/
+build/
+__pycache__/
+*.pyc
+*.so
+*.pyd
+
+# пользовательские данные
+cache/
+history/
+logs/
+reports/
+runs/
+backups/
+*.backup-*
+*.before-restore-*
+.grasint-version
+
+# модели и крупные файлы (качаются отдельно / лежат в Releases)
+*.zip
+*.tar.gz
+
+# секреты
+.env
+config.json
+*.db
+*.sqlite
+*.jks
+*.keystore
+*.pem
+*.key
