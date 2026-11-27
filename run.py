@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Запуск GRASINT: python run.py   (или двойной щелчок по run.py)
 --console  запустить с окном консоли (для отладки)
 """
