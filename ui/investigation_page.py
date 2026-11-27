@@ -30,8 +30,7 @@ class InvestigationPage(T.Page):
         c = T.card(self.body)
         c.pack(fill="x", padx=PAD, pady=(0, 12))
         T.label(c, "HTML переписки", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
-        T.muted(c, "Вставьте выгрузку чата: факты о пользователе, фото, пояс собеседника и кафе по расстоянию. "
-                   "Это эвристика, а не точный вывод.", 11, wraplength=800).pack(anchor="w", padx=18)
+        T.muted(c, "HTML-выгрузка чата: факты, фото, пояс, кафе.", 11, wraplength=800).pack(anchor="w", padx=18)
         row = ctk.CTkFrame(c, fg_color="transparent")
         row.pack(fill="x", padx=18, pady=(8, 4))
         self.conv_btn = T.button(row, "Выбрать HTML…", self._pick_html, "ghost", width=150)
@@ -92,8 +91,7 @@ class InvestigationPage(T.Page):
                                "ghost", width=280, height=40)
         self.auto_go.pack(side="left")
         T.muted(row, "переписка + фото + видео → 1–2 области", 11).pack(side="left", padx=12)
-        T.muted(c, "Полный разбор: сам определяет дату, пояс и фильтры по переписке, "
-                   "фото и видео. Результат ниже.", 11, wraplength=800).pack(anchor="w", padx=18)
+        T.muted(c, "Определяет дату, пояс и фильтры по материалу.", 11, wraplength=800).pack(anchor="w", padx=18)
         self.auto_out = T.textbox(c, height=240, mono=False)
         self.auto_out.pack(fill="x", padx=18, pady=(8, 14))
         self.auto_out.insert("1.0", "Здесь появится полный разбор материала.")

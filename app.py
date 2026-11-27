@@ -87,7 +87,7 @@ DEFAULT_CFG = {
 MAX_FILES = 1
 # Все инструменты остаются в боковой панели, но сгруппированы.
 SIDEBAR_GROUPS = [
-    ("", [("analyze", "Страна", "analyze"), ("map", "Улица", "map")]),
+    ("", [("analyze", "Авто", "analyze"), ("map", "Точка", "map")]),
     ("ПОИСК", [("describe", "Что на фото", "describe")]),
     ("ПРОВЕРКА", [("weather", "Погода", "cloud"), ("road", "Дорога", "road"),
                   ("terrain", "Местность", "terrain"), ("sun", "Солнце и тень", "sun")]),
@@ -98,7 +98,7 @@ SIDEBAR_GROUPS = [
 SIDEBAR_BOTTOM = [("settings", "Настройки", "settings")]
 # Порядок страниц для анимации перехода.
 NAV = [
-    ("analyze", "Страна"), ("map", "Улица"), ("tools", "Инструменты"),
+    ("analyze", "Авто"), ("map", "Точка"), ("tools", "Инструменты"),
     ("notebook", "Граф"), ("report", "Отчёт"),
     ("describe", "Что на фото"), ("weather", "Погода"),
     ("road", "Дорога"), ("terrain", "Местность"), ("sun", "Солнце и тень"),

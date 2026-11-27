@@ -85,7 +85,7 @@ class TerrainPage(T.Page):
         c0s.pack(fill="x", padx=PAD, pady=(0, 12))
         T.label(c0s, "Земля / почва — приблизительно", 14, weight="bold").pack(
             anchor="w", padx=18, pady=(14, 2))
-        T.muted(c0s, "Укажите точку на земле. Подсказка мягкая: если почва не подходит, регионы из других "
+        T.muted(c0s, "Точка на земле; подсказка мягкая: если почва не подходит, регионы из других "
                      "блоков не исключаются.", 11, wraplength=760, justify="left").pack(
             anchor="w", padx=18, pady=(0, 6))
         rsoil = ctk.CTkFrame(c0s, fg_color="transparent")
@@ -1503,7 +1503,7 @@ class TerrainPage(T.Page):
             self._card(b, "Вода на вашем фото", ph["image"], lines)
         rs = res.get("results") or []
         if not rs:
-            T.muted(b.res, "Подходящих мест не нашлось: увеличьте радиус или проверьте, что центр поиска рядом с водой.", 13
+            T.muted(b.res, "Подходящих мест нет — увеличьте радиус или проверьте центр. Рядом с водой.", 13
                     ).pack(anchor="w", padx=4)
             return
         for r in rs:

@@ -51,8 +51,7 @@ class DescribePage(T.Page):
         nc = T.card(b)
         nc.pack(fill="x", padx=PAD, pady=(0, 12))
         T.label(nc, "Найти объект по названию", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
-        T.muted(nc, "Название с вывески, карты или из OCR: программа ищет его в OpenStreetMap вокруг "
-                    "точки на фото или указанного города.", 11, wraplength=780, justify="left").pack(
+        T.muted(nc, "Название с вывески или из OCR — программа найдёт его в OSM.", 11, wraplength=780, justify="left").pack(
             anchor="w", padx=18, pady=(0, 8))
         nr = ctk.CTkFrame(nc, fg_color="transparent")
         nr.pack(fill="x", padx=18)
@@ -151,8 +150,7 @@ class DescribePage(T.Page):
         c = T.card(self.net_box)
         c.pack(fill="x", padx=PAD, pady=(0, 12))
         T.label(c, "Область поиска", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
-        T.muted(c, "Использует этажность, материал, крышу и объекты рядом из блоков 1–2. "
-                    "Надписи на фото выше — отдельный OCR и на этот поиск не влияют.",
+        T.muted(c, "Признаки из блоков 1–2. Надписи на поиск не влияют.",
                 11, wraplength=760, justify="left").pack(anchor="w", padx=18, pady=(0, 2))
         self.where = T.muted(c, "", 12, wraplength=760, justify="left")
         self.where.pack(anchor="w", padx=18)

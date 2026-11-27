@@ -30,7 +30,6 @@ class CityChip(ctk.CTkFrame):
         # страна: нейросеть сначала выбирает страну, затем области и города внутри неё — здесь страну можно задать самому
         r2 = ctk.CTkFrame(self.inner, fg_color="transparent")
         r2.pack(anchor="w", pady=(6, 0))
-        T.muted(r2, "Страна:", 12).pack(side="left", padx=(0, 6))
         self.cvar = ctk.StringVar(value="Авто")
         self.cbox = T.button(r2, "Авто", self._pick_country, "ghost", width=230, height=32)
         self.cbox.pack(side="left")

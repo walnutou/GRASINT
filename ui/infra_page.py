@@ -41,8 +41,7 @@ class InfraPage(T.Page):
         self.running = False
         self.rows = []
         T.title(self.body, self.title_text, sub=self.note_text)
-        T.muted(self.body, "1) Фото — необязательная подсказка типа. 2) Укажите точку. "
-                           "3) Радиус и «Найти» показывают дороги/пути вокруг.",
+        T.muted(self.body, "Фото — подсказка типа. Точка, радиус, «Найти». ",
                 12, wraplength=900).pack(anchor="w", padx=PAD, pady=(0, 8))
         if self.kinds:
             bar = ctk.CTkFrame(self.body, fg_color="transparent")
@@ -83,7 +82,7 @@ class InfraPage(T.Page):
         T.label(self.geom_card, "Похожие участки по форме", 14, weight="bold").pack(
             anchor="w", padx=18, pady=(14, 2))
         self.geom_hint = T.muted(self.geom_card,
-            "Сравнивает изгиб дороги на фото с участками OpenStreetMap в радиусе 1 км. Это не поиск по фото и не координаты — только форма.",
+            "Сравнивает форму дороги с OSM в радиусе 1 км.",
             11, wraplength=800, justify="left")
         self.geom_hint.pack(anchor="w", padx=18, pady=(0, 6))
         grow = ctk.CTkFrame(self.geom_card, fg_color="transparent")

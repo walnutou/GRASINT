@@ -84,7 +84,7 @@ class NotebookPage(T.Page):
         head = ctk.CTkFrame(gc, fg_color="transparent")
         head.pack(fill="x", padx=16, pady=(10, 2))
         T.label(head, "Связи", 14, weight="bold").pack(side="left")
-        self.hint = T.muted(head, "колесо: вперёд — к курсору, назад — отдалить · тянуть — сдвиг · «Вписать» — весь граф · правый клик по вкладке — меню", 11)
+        self.hint = T.muted(head, "Колесо — зум · тянуть — сдвиг · «Вписать» — весь граф · правый клик по вкладке — меню", 11)
         self.hint.pack(side="left", padx=12)
         T.button(head, "+", lambda: self._zoom_by(1.15), "ghost", width=34, height=26).pack(side="right")
         T.button(head, "−", lambda: self._zoom_by(1 / 1.15), "ghost", width=34, height=26).pack(

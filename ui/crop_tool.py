@@ -35,8 +35,8 @@ class CropTool(InWindow):
         top = ctk.CTkFrame(self, fg_color="transparent")
         top.pack(fill="x", padx=16, pady=(14, 4))
         T.label(top, title or "Выделите здание", 15, weight="bold").pack(anchor="w")
-        T.muted(top, "Проведите рамку вокруг здания. Колесо — масштаб, правая кнопка "
-                     "с движением — сдвиг. В анализ уйдёт только фрагмент.", 12,
+        T.muted(top, "Обведите здание. Колесо — масштаб, правая кнопка — сдвиг. "
+                     "В анализ уйдёт фрагмент.", 12,
                 wraplength=900).pack(anchor="w")
 
         self.cv = tk.Canvas(self, bg="#07080b", highlightthickness=0, cursor="crosshair")
