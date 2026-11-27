@@ -19,6 +19,8 @@ ROAD_MODEL = MODELS_DIR / "road_cls.pt"
 ROAD_MODEL_FALLBACK = HEADS_ASSETS / "road_cls.pt"
 SURFACE_MODEL = MODELS_DIR / "road_surface_cls.pt"
 SURFACE_MODEL_FALLBACK = HEADS_ASSETS / "road_surface_cls.pt"
+SURFACE6_MODEL = MODELS_DIR / "road_surface6_cls.pt"
+SURFACE6_MODEL_FALLBACK = HEADS_ASSETS / "road_surface6_cls.pt"
 
 ROAD_PROMPTS = {
     "Шоссе": ["a photo of a motorway or highway", "a wide multi-lane road with fast traffic"],
@@ -50,6 +52,8 @@ _lock = threading.Lock()
 _models = {
     "type": {"model": None, "tried": False, "paths": (ROAD_MODEL, ROAD_MODEL_FALLBACK),
              "names": ROAD_CLASSES, "label": "тип дороги"},
+    "surface6": {"model": None, "tried": False, "paths": (SURFACE6_MODEL, SURFACE6_MODEL_FALLBACK),
+                 "names": SURFACE_CLASSES, "label": "покрытие (6 классов)"},
     "surface": {"model": None, "tried": False, "paths": (SURFACE_MODEL, SURFACE_MODEL_FALLBACK),
                 "names": SURFACE_CLASSES, "label": "покрытие"},
 }
@@ -125,7 +129,9 @@ def _clip_probs(path, prompts, model_dir=None):
 
 def classify(path, kind="road", model_dir=None):
     if kind == "road":
-        for key in ("type", "surface"):
+        # 6-классовая модель точнее 4-классовой: на городских сценах она даёт
+        # асфальт, а старая 4-классовая часто путает его со снегом.
+        for key in ("type", "surface6", "surface"):
             out = _predict(_models[key], path)
             if out:
                 return out
