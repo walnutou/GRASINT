@@ -22,7 +22,7 @@ import customtkinter as ctk
 from PIL import Image
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
-from core import (ai_status, city_search, connectivity, exif, export, geocode, history, logbus,
+from core import (ai_status, city_search, exif, export, geocode, history, logbus,
                   mapillary, netcfg, netguard, ocr, osm, photo_match, pipeline, safety,
                   street_search, sun_scan, thermal, updates, web_search, webcams)
 from core.version import __version__
@@ -78,7 +78,7 @@ DEFAULT_CFG = {
     "ws_street_only": True, "ws_engines": ["google", "yandex", "duckduckgo", "wikipedia"],
     "search_radius_km": 5, "tol_el": 6, "tol_az": 25, "show_city": True,
     "terrain_check": True, "levels_tol": 1, "windy_key": "", "cam_commons": True,
-    "offline": False, "tz_card": True, "thermal_on": True, "thermal_limit": 90,
+    "tz_card": True, "thermal_on": True, "thermal_limit": 90,
     "match_model": "auto", "match_place": 15,
     "plantnet_key": "", "opensky_user": "", "opensky_pass": "",
     "ais_provider": "aisstream", "aisstream_key": "",
@@ -210,17 +210,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self._build_statusbar()
 
         self.pages = {}
-        self._offline_page = ctk.CTkFrame(self.container, fg_color="transparent")
-        self._offline_title = ctk.CTkLabel(self._offline_page, text="", font=T.font(24, "bold"),
-                                           text_color=C["text"])
-        self._offline_title.pack(anchor="w", padx=PAD, pady=(40, 6))
-        self._offline_text = T.muted(self._offline_page, "", 12, wraplength=700)
-        self._offline_text.pack(anchor="w", padx=PAD)
-        T.button(self._offline_page, "Открыть настройки", lambda: self.goto("settings"),
-                 "primary", width=190).pack(anchor="w", padx=PAD, pady=18)
-        self._offline_page.grid(row=0, column=0, sticky="nsew")
-        self._offline_page.grid_remove()
-        self._offline_active = False
         import datetime as _dt
         self.pre = {"shot": "auto", "sub": "", "terrain": "", "country": None, "city": "", "surface": "", "vegetation": "",
                     "regions": [], "area": None, "tz_mode": "soft",
@@ -306,19 +295,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             self.geometry(f"{max(w, self._min_w)}x{max(h, self._min_h)}")
         finally:
             self.after(50, lambda: setattr(self, "_min_guard", False))
-
-    def _sync_mode_ui(self):
-        try:
-            page = self.pages.get("settings")
-            if page is not None and hasattr(page, "mode_var"):
-                page.mode_var.set("Офлайн" if self.cfg.get("offline") else "Обычный")
-                page._mode_text()
-            for p in self.pages.values():
-                if hasattr(p, "apply_offline"):
-                    p.apply_offline()
-            self.apply_nav_visibility()
-        except Exception:  # noqa: BLE001
-            pass
 
     # ---------- EXIF любого фото ----------
     def photo_digest(self, path):
@@ -660,11 +636,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             except Exception:
                 pass
             self._fade_label = None
-        try:
-            self._offline_page.grid_remove()
-        except Exception:  # noqa: BLE001
-            pass
-        self._offline_active = False
         for p in self.pages.values():
             try:
                 p.place_forget()
@@ -689,33 +660,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             pass
 
     # Погода работает офлайн на нейросети; сеть нужна только для архива Open-Meteo.
-    NETWORK_ONLY = {
-        "map": "Улица",
-        "plants": "Растения и ареалы",
-        "road": "Дорога",
-        "investigation": "Расследование",
-        "auto": "Авто",
-        "describe": "Что на фото",
-    }
-
-    def _show_offline_page(self, name):
-        self._hide_pages()
-        title = self.NETWORK_ONLY.get(name, name)
-        self._offline_title.configure(text=f"{title} — недоступно в офлайне")
-        self._offline_text.configure(
-            text="Эта вкладка требует интернет. Выключите «Офлайн» в Настройках → "
-                 "«Режим работы и производительность», чтобы вернуть поиск.")
-        self._offline_page.grid()
-        self._offline_active = True
-        self.current = name
-        self._paint_nav(self._rail_key(name))
-
     def goto(self, name):
-        if self.cfg.get("offline") and name in self.NETWORK_ONLY:
-            return
-        if getattr(self, "_offline_active", False):
-            self._offline_page.grid_remove()
-            self._offline_active = False
         old_name = getattr(self, "current", None)
         old = self.pages.get(old_name)
         new = self.pages[name]
@@ -1018,7 +963,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def apply_limits(self):
         ocr.configure(self.cfg)
         thermal.configure(self.cfg)
-        netguard.set_offline(self.cfg.get("offline", False))
         self.apply_nav_visibility()
         self.refresh_side_status()
 
@@ -1026,8 +970,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         hidden = set()
         if not self.cfg.get("keep_logs", True):
             hidden.add("logs")
-        if self.cfg.get("offline", False):
-            hidden.update(self.NETWORK_ONLY)
         return hidden
 
     def apply_nav_visibility(self):

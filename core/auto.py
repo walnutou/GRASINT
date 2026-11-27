@@ -536,7 +536,7 @@ def analyze(paths, cfg, get_locator, gaz_fn=None, opts: AutoOptions | None = Non
     weather_ok = {}
     weather_check = {}
     weather_label, temp_label = _weather_label((conv or {}).get("facts") or [])
-    if places and date_s and not (cfg or {}).get("offline"):
+    if places and date_s:
         try:
             from . import weather
             weather.prefetch(places, date_s)
@@ -609,8 +609,7 @@ def analyze(paths, cfg, get_locator, gaz_fn=None, opts: AutoOptions | None = Non
             import time as _time
             hits = poi_match.search_candidates(names, places[:3], radius_km=30.0,
                                                max_names=2, max_places=3,
-                                               deadline=_time.time() + 25.0, timeout=8,
-                                               offline=bool((cfg or {}).get("offline")))
+                                               deadline=_time.time() + 25.0, timeout=8)
             for hit in hits[:8]:
                 pois.append(hit)
                 # ближайший кандидат получает бонус

@@ -608,23 +608,8 @@ class AnalyzePage(T.Page):
         self.gps_note.configure(text=gc.get("limit", ""))
 
     # ---- отрисовка ----
-    def apply_offline(self):
-        off = bool(self.app.cfg.get("offline"))
-        if off:
-            self.surf_row.pack_forget()
-            self.conv_temp_col.grid_forget()
-            self.conv_weather_col.grid_forget()
-        else:
-            if not self.surf_row.winfo_manager():
-                self.surf_row.pack(anchor="w", padx=18, pady=(8, 14))
-            if not self.conv_temp_col.winfo_manager():
-                self.conv_temp_col.grid(row=0, column=2, sticky="nw", padx=(0, 16))
-            if not self.conv_weather_col.winfo_manager():
-                self.conv_weather_col.grid(row=0, column=3, sticky="nw")
-
     def render(self):
         app, st = self.app, self.app.sess
-        self.apply_offline()
         self._sync_pre()
         self._tz_text()
         show_hist = app.cfg.get("keep_history", True)

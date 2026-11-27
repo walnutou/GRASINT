@@ -538,16 +538,7 @@ class TerrainPage(T.Page):
             return self.app.toast("На вкладке «Анализ» ещё нет точки")
         self._set_center(pt)
 
-    def apply_offline(self):
-        off = bool(self.app.cfg.get("offline"))
-        for card in getattr(self, "_net_cards", []):
-            if off:
-                card.pack_forget()
-            elif not card.winfo_manager():
-                card.pack(fill="x", padx=PAD, pady=(0, 12))
-
     def render(self):
-        self.apply_offline()
         self.pick.refresh()
         cur = self.center.get().strip()
         pt = (self.app.sess or {}).get("point")
@@ -1261,8 +1252,6 @@ class TerrainPage(T.Page):
             return
 
         # ---- где бывает такой рельеф ----
-        if self.app.cfg.get("offline"):
-            return
         T.label(card, "Где бывает такая местность", 14, weight="bold").pack(anchor="w", padx=16, pady=(14, 2))
         r1 = ctk.CTkFrame(card, fg_color="transparent")
         r1.pack(fill="x", padx=16, pady=(8, 2))

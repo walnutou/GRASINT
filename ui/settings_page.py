@@ -79,23 +79,11 @@ class SettingsPage(T.Page):
         T.title(b, "Настройки")
 
         # =========================================================
-        # 1. РЕЖИМ РАБОТЫ И ПРОИЗВОДИТЕЛЬНОСТЬ
+        # 1. ПРОИЗВОДИТЕЛЬНОСТЬ
         # =========================================================
-        card, body = self._section(b, "Режим работы и производительность",
-                                   "Обычный — с сетью (карта, OSM, камеры). Офлайн — ничего наружу не уходит. "
+        card, body = self._section(b, "Производительность",
                                    "Защита от перегрева ставит расчёт на паузу при высокой температуре.",
                                    default_open=True)
-        self.MODES = {"Обычный": False, "Офлайн": True}
-        self.mode_var = ctk.StringVar(value="Офлайн" if cfg.get("offline") else "Обычный")
-        T.segmented(body, values=list(self.MODES), variable=self.mode_var, command=self._set_mode,
-                               font=T.font(13), fg_color=C["card2"], selected_color=C["accent"],
-                               selected_hover_color=C["accent_h"], unselected_color=C["card2"],
-                               unselected_hover_color=C["line"], text_color=C["text"], height=32).pack(
-            anchor="w", padx=18, pady=(0, 6))
-        self.mode_note = T.muted(body, "", 12, wraplength=780, justify="left")
-        self.mode_note.pack(anchor="w", padx=18, pady=(0, 10))
-        self._mode_text()
-
         self._switch(body, 0, "Пауза при перегреве процессора", "thermal_on", pad=18,
                      on_change=self.app.apply_limits)
         g = ctk.CTkFrame(body, fg_color="transparent")
@@ -505,27 +493,10 @@ class SettingsPage(T.Page):
     def _set(self, key, value):
         self.app.cfg[key] = value
         self.app.save_cfg()
-        if key.startswith("thermal") or key.startswith("ocr") or key == "offline":
+        if key.startswith("thermal") or key.startswith("ocr"):
             self.app.apply_limits()
         if key in ("tol_el", "tol_az"):
             self.app.pages["sun"].v["tel" if key == "tol_el" else "taz"].set(str(value))
-
-    def _mode_text(self):
-        if self.app.cfg.get("offline"):
-            txt = ("Офлайн: программа ничего не отправляет в интернет. Работают: метаданные (ExifTool), "
-                   "нейросеть на вашем ПК, проверка солнцем. Не работают: карта, поиск улиц и камер, адрес, "
-                   "рельеф, скачивание моделей.")
-        else:
-            txt = ("Обычный: программа ходит в интернет за картой, поиском улиц (OpenStreetMap), адресом, "
-                   "высотами рельефа и камерами. Туда уходят координаты места и слова, "
-                   "прочитанные с фото. Сами фото никуда не загружаются.")
-        self.mode_note.configure(text=txt)
-
-    def _set_mode(self, label):
-        self._set("offline", self.MODES[label])
-        self._mode_text()
-        self.app._sync_mode_ui()
-        self.app.toast("Офлайн: интернет отключён" if self.MODES[label] else "Обычный режим: интернет разрешён")
 
     def _thermal_text(self):
         v, unit = thermal.reading()

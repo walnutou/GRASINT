@@ -9,7 +9,6 @@
   * у браузера свой отдельный профиль (cache/browser_profile): ваши личные закладки, пароли и вход в аккаунты
     не используются, зато после первой проверки cookie запоминаются и капча появляется реже;
   * драйвер скачивает сам Selenium (Selenium Manager) — нужен установленный Chrome, Edge или Firefox;
-  * в офлайн-режиме не работает (Selenium идёт мимо перехвата запросов, поэтому режим проверяется явно);
   * прокси берётся из настроек программы (HTTPS_PROXY / «direct»).
 Порядок браузеров можно сменить переменной окружения GRASINT_BROWSER = chrome | edge | firefox.
 """
@@ -966,8 +965,6 @@ def _convert(e):
 
 
 def _precheck():
-    if netguard._state["offline"]:  # noqa: SLF001
-        raise BrowserError(netguard.MESSAGE)
     if not available():
         raise BrowserError("Не установлен пакет selenium. Выполните: pip install selenium "
                            "(или заново запустите install.py), затем перезапустите программу.")

@@ -371,9 +371,8 @@ def _tile(z, tx, ty, cancel):
                 return p
             if r.status_code in (400, 404):
                 return None
-        except Exception as e:  # noqa: BLE001
-            if e.__class__.__name__ == "OfflineError":
-                raise
+        except Exception:  # noqa: BLE001
+            pass
         time.sleep(0.5 * (attempt + 1))
     return None
 

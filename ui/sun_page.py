@@ -1182,17 +1182,6 @@ class SunPage(T.Page):
         self.mp_text = T.muted(body, "", 12, wraplength=700, justify="left")
         self.mp_text.grid(row=2, column=0, columnspan=3, sticky="w", padx=12, pady=(4, 12))
 
-    def apply_offline(self):
-        off = bool(self.app.cfg.get("offline"))
-        if off:
-            self._h_mode.set("Солнце и тень")
-            self._h_set_mode()
-            self._hmode_row.pack_forget()
-        else:
-            if not self._hmode_row.winfo_manager():
-                self._hmode_row.pack(fill="x", padx=18, pady=(0, 8),
-                                     before=self._hh_manual_parent)
-
     def _h_set_mode(self, mode=None):
         if self._h_mode.get() == "По Mapillary":
             self.h_manual.pack_forget()

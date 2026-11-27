@@ -481,20 +481,6 @@ class AutoPage(T.Page):
         else:
             self.osm_lbl.configure(text=f"OSM: {name} — не скачалось: {r.get('error')}")
 
-    # ---------------------------------------------------------- офлайн
-    def apply_offline(self):
-        """В офлайне сетевые кнопки не показываются вообще."""
-        off = bool(self.app.cfg.get("offline"))
-        try:
-            if off:
-                self.osm_btn.pack_forget()
-                self.osm_lbl.pack_forget()
-            else:
-                self.osm_btn.pack(side="right")
-                self.osm_lbl.pack(anchor="w", padx=PAD, pady=(0, 6), before=self.out)
-        except Exception:  # noqa: BLE001
-            pass
-
     # ---------------------------------------------------------- пресеты дела
     def _apply_preset(self, name):
         p = presets.get(name)

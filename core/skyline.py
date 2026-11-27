@@ -91,9 +91,8 @@ def _fetch_tile(z, x, y, cancel):
                     tmp.replace(p)
                     return a
                 tmp.unlink(missing_ok=True)
-        except Exception as e:  # noqa: BLE001
-            if e.__class__.__name__ == "OfflineError":
-                raise
+        except Exception:  # noqa: BLE001
+            pass
         time.sleep(2 ** k * 0.5)
     return None
 

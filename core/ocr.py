@@ -72,22 +72,13 @@ def _use_gpu() -> bool:
     return CFG["gpu"] and not _gpu_off[0] and _cuda()
 
 
-def _offline() -> bool:
-    try:
-        from . import netguard
-
-        return bool(netguard._state.get("offline"))
-    except Exception:  # noqa: BLE001
-        return False
-
-
 class OCRUnavailable(RuntimeError):
     pass
 
 
 def available_backends() -> list:
     out = []
-    if CFG["key"] and not _offline():
+    if CFG["key"]:
         out.append("online")
     if importlib.util.find_spec("easyocr"):
         out.append("easyocr")
@@ -505,7 +496,7 @@ def read_text(path, langs="en,ru", backend="auto", min_conf=0.35, max_side=1600)
     codes = list(langs_mod.ALL_CODES)               # параметр langs оставлен для совместимости: читаем все языки всегда
     have = available_backends()
     if backend == "online" and "online" not in have:
-        log.warning("OCR: выбран онлайн-режим, но нет ключа OCR.space или включён офлайн-режим — использую офлайн-движок")
+        log.warning("OCR: выбран онлайн-режим, но нет ключа OCR.space — использую локальный движок")
     order = _pick_backends(backend, have)
     if not order:
         raise OCRUnavailable("Нет движка OCR. Укажите ключ OCR.space в Настройках или установите EasyOCR (pip install easyocr) "

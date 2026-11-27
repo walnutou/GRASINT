@@ -155,16 +155,13 @@ def _nominatim_free(name: str, center, radius_km: float):
 
 
 def search(name: str, center, radius_km: float = 25.0, city: str = "",
-           url="https://overpass-api.de/api/interpreter", timeout: int = 8,
-           offline: bool = False):
+           url="https://overpass-api.de/api/interpreter", timeout: int = 8):
     """Найти объект по названию вокруг точки. Сначала локальный кэш OSM."""
     from . import osm_cache
     cached = osm_cache.search(name, center, radius_km)
     have_area = osm_cache.covered(center[0], center[1], radius_km)
     if cached and have_area:
         log.info("POI «%s»: из локального кэша (%d)", name, len(cached))
-        return cached
-    if offline:
         return cached
     try:
         els = _elements(name, center, int(radius_km * 1000), url, timeout)
@@ -214,8 +211,7 @@ def search(name: str, center, radius_km: float = 25.0, city: str = "",
 
 def search_candidates(names, places, radius_km: float = 25.0, max_names: int = 4,
                       max_places: int = 6, url="https://overpass-api.de/api/interpreter",
-                      deadline: float | None = None, timeout: int = 8,
-                      offline: bool = False):
+                      deadline: float | None = None, timeout: int = 8):
     """Ищет названия в городах-кандидатах. Возвращает хиты с привязкой к городу."""
     hits = []
     for place in (places or [])[:max_places]:
@@ -228,7 +224,7 @@ def search_candidates(names, places, radius_km: float = 25.0, max_names: int = 4
                 break
             for item in search(name, center, radius_km,
                                place.get("city") or place.get("label") or "", url,
-                               timeout=timeout, offline=offline)[:4]:
+                               timeout=timeout)[:4]:
                 hits.append({
                     **item,
                     "query": name,

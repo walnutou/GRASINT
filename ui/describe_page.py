@@ -42,14 +42,6 @@ class DescribePage(T.Page):
         self.ocr_info = T.muted(oc, "Надписи ещё не распознавались.", 12, wraplength=780, justify="left")
         self.ocr_info.pack(anchor="w", padx=18, pady=(4, 12))
 
-        self.offline_card = T.card(b)
-        T.label(self.offline_card, "Офлайн-режим", 15, weight="bold").pack(
-            anchor="w", padx=18, pady=(16, 4))
-        T.muted(self.offline_card,
-                "Поиск мест по OpenStreetMap в офлайне недоступен. "
-                "Выключите «Офлайн» в Настройках → «Режим работы», чтобы вернуть поиск.",
-                12, wraplength=760, justify="left").pack(anchor="w", padx=18, pady=(0, 16))
-
         self.net_box = ctk.CTkFrame(b, fg_color="transparent")
         self.net_box.pack(fill="x")
 
@@ -187,19 +179,7 @@ class DescribePage(T.Page):
         st = self.app.sess
         return (st or {}).get("point")
 
-    def apply_offline(self):
-        off = bool(self.app.cfg.get("offline"))
-        if off:
-            self.net_box.pack_forget()
-            if not self.offline_card.winfo_manager():
-                self.offline_card.pack(fill="x", padx=PAD, pady=(0, 12))
-        else:
-            self.offline_card.pack_forget()
-            if not self.net_box.winfo_manager():
-                self.net_box.pack(fill="x", before=self.status)
-
     def render(self):
-        self.apply_offline()
         self.app.pages["sun"].ensure_prefill()
         cfg = self.app.cfg
         self.radius_lbl.configure(text=f"Радиус поиска: {cfg.get('search_radius_km', 5)} км")
