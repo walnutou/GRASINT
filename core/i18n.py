@@ -63,6 +63,9 @@ OVERRIDES = {
     "Язык интерфейса": "Interface language",
     "Русский": "Russian",
     "Английский": "English",
+    "Загрузить HTML-файл…": "Load HTML file…",
+    "Откройте Google Lens в браузере, сохраните страницу результатов (Ctrl+S) и загрузите .html — автоматический поиск отключён.":
+        "Open Google Lens in your browser, save the results page (Ctrl+S) and load the .html — automatic search is disabled.",
     "Закрыть": "Close",
     "Отмена": "Cancel",
     "Копировать": "Copy",

@@ -75,7 +75,7 @@ DEFAULT_CFG = {
     "keep_history": True, "keep_logs": True, "clear_on_new": True, "encrypt_history": False,
     # проверки и поиск
     "gps_check": True, "gps_verify_clip": True, "scan_on": True, "hide_bad": True, "auto_relax": True,
-    "ws_street_only": True, "ws_engines": ["google", "yandex", "duckduckgo", "wikipedia"],
+    "ws_street_only": True,
     "search_radius_km": 5, "tol_el": 6, "tol_az": 25, "show_city": True,
     "terrain_check": True, "levels_tol": 1, "windy_key": "", "cam_commons": True,
     "tz_card": True, "thermal_on": True, "thermal_limit": 90,
@@ -1618,11 +1618,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.busy = True
         self._purge_cache({"compare"})              # прошлые найденные фото заменяются новыми
         web_search.CANCEL.clear()
-        try:
-            from core import browser_fetch as _bf
-            _bf.STOP.clear()
-        except Exception:  # noqa: BLE001
-            pass
         path = photo if own else st["file"]     # фото для поиска или фото из анализа
         sun = self._sun_for_compare()
         area = self._area_for_compare()
@@ -1672,12 +1667,6 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def stop_search(self):
         """Кнопка «Остановить»: поиск прерывается на ближайшей проверке, окно браузера закрывается."""
         web_search.CANCEL.set()
-        try:
-            from core import browser_fetch as _bf
-            _bf.STOP.set()
-            _bf.kill_all()              # закрыть окна браузера сразу: зависший вызов Selenium не должен держать поиск
-        except Exception:  # noqa: BLE001
-            pass
         self.toast("Останавливаю…")
 
     def _place_arg(self, spec):

@@ -180,7 +180,7 @@ class MapPage(T.Page):
         self.ws_card.pack(fill="x", padx=PAD, pady=(0, 12))
         self.ws_card.paste_handler = self.paste_from_clipboard      # Ctrl+V с мышью над этим блоком — фото для поиска
         self.ws_card.drop_handler = self._ws_drop_file               # файл, брошенный на блок, — фото для поиска
-        T.label(self.ws_card, "Поиск по фото (как Google Lens)", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
+        T.label(self.ws_card, "Поиск по фото (вручную)", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
 
         # окошко с фото для поиска — как на вкладке Plants
         self.ws_drop = ctk.CTkFrame(self.ws_card, height=210, fg_color=C["card2"], corner_radius=2,
@@ -209,17 +209,6 @@ class MapPage(T.Page):
         self.ws_src = T.muted(src_row, "", 11)
         self.ws_src.pack(side="left")
         self.ws_reset_btn = T.button(src_row, "Сбросить на Analysis", self._ws_reset_photo, "quiet", width=170, height=24)
-
-        eng_row = ctk.CTkFrame(self.ws_card, fg_color="transparent")
-        eng_row.pack(fill="x", padx=18, pady=(0, 8))
-        T.muted(eng_row, "Где искать:", 12).pack(side="left", padx=(0, 10))
-        self.ws_eng_btns = {}
-        for key, title in self.ENGINES:
-            btn = ctk.CTkButton(eng_row, text=title, width=118, height=30, corner_radius=8, font=T.font(13),
-                                command=lambda k=key: self._toggle_engine(k))
-            btn.pack(side="left", padx=(0, 6))
-            self.ws_eng_btns[key] = btn
-        self._paint_engines()
 
         # ---- область и город (по умолчанию None) ----
         self._region_codes = {"Нет (None)": None}
@@ -271,11 +260,11 @@ class MapPage(T.Page):
         wsr1.pack(fill="x", padx=18)
         self._ws_btn_row = wsr1
         self._place_changed()
-        self.ws_auto_btn = T.button(wsr1, "Найти автоматически", lambda: self._start_ws(page=("auto", "")), "primary",
-                                    width=210)
-        self.ws_auto_btn.pack(side="left", padx=(0, 8))
-        self.ws_html_btn = T.button(wsr1, "Из HTML-файла…", self._pick_html, "ghost", width=160)
+        self.ws_html_btn = T.button(wsr1, "Загрузить HTML-файл…", self._pick_html, "primary", width=210)
         self.ws_html_btn.pack(side="left", padx=(0, 8))
+        T.muted(self.ws_card, "Откройте Google Lens в браузере, сохраните страницу результатов (Ctrl+S) "
+                             "и загрузите .html — автоматический поиск отключён.",
+                11, wraplength=780).pack(anchor="w", padx=18, pady=(6, 0))
         self.ws_stop_btn = T.button(wsr1, "Остановить", self.app.stop_search, "ghost", width=130)
         self.ws_stop_btn.configure(state="disabled")
         self.ws_stop_btn.pack(side="left", padx=(0, 8))
@@ -682,7 +671,7 @@ class MapPage(T.Page):
             if it.get("link"):
                 T.button(bt, "Открыть", lambda x=it: T.open_url(x["link"]), "quiet", width=100, height=26).pack()
 
-    # ---- Поиск по фото (как Google Lens) ----
+    # ---- Поиск по фото (вручную: HTML-файл) ----
     def ws_results_purge(self):
         for w in self.ws_results.winfo_children():
             w.destroy()
@@ -723,34 +712,6 @@ class MapPage(T.Page):
     def _ws_refilter(self):
         self.ws_results_purge()
         self._render_ws(self.app.sess if (self.app.sess or {}).get("web_search") else self.app.ws_local)
-
-    ENGINES = (("google", "Google"), ("yandex", "Яндекс"), ("duckduckgo", "DuckDuckGo"), ("wikipedia", "Википедия"))
-
-    def _engines_on(self):
-        on = self.app.cfg.get("ws_engines")
-        keys = [k for k, _t in self.ENGINES]
-        return [k for k in keys if k in on] if isinstance(on, list) else keys      # по умолчанию включено всё
-
-    def _toggle_engine(self, key):
-        on = self._engines_on()
-        if key in on:
-            if len(on) == 1:
-                return self.app.toast("Должен остаться хотя бы один источник")
-            on.remove(key)
-        else:
-            on.append(key)
-        self.app.cfg["ws_engines"] = on
-        self.app.save_cfg()
-        self._paint_engines()
-
-    def _paint_engines(self):
-        on = self._engines_on()
-        for k, btn in self.ws_eng_btns.items():
-            if k in on:
-                btn.configure(fg_color=C["accent"], hover_color=C["accent_h"], text_color="#0b0d12", border_width=0)
-            else:
-                btn.configure(fg_color="transparent", hover_color=C["card2"], text_color=C["mute"], border_width=1,
-                              border_color=C["line"])
 
     ws_photo = None            # свой файл для поиска (например, снимок дома); None — фото из анализа
 
@@ -992,7 +953,6 @@ class MapPage(T.Page):
         place = self._place_spec()
         if place_only and not place:
             return self.app.toast("Выберите область или введите город")
-        self.ws_auto_btn.configure(state="disabled")
         self.ws_html_btn.configure(state="disabled")
         self.ws_stop_btn.configure(state="normal")
         self.ws_status.configure(text="", text_color=C["mute"])
@@ -1008,14 +968,13 @@ class MapPage(T.Page):
 
         def done(err):
             self.ws_prog.pack_forget()
-            self.ws_auto_btn.configure(state="normal")
             self.ws_html_btn.configure(state="normal")
             self.ws_stop_btn.configure(state="disabled")
             if err:
                 self.ws_status.configure(text=err, text_color=C["bad"])
             self.render()
 
-        self.app.run_compare_urls(urls or [], prog, done, page=page, photo=photo, engines=self._engines_on(), place=place)
+        self.app.run_compare_urls(urls or [], prog, done, page=page, photo=photo, engines=None, place=place)
 
     def _render_ws(self, st):
         ws = (st or {}).get("web_search")

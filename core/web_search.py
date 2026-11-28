@@ -1,13 +1,15 @@
 """Сравнение фото с найденными в сети.
 
-Как работает:
-  1. «Открыть Google Lens» — вы загружаете своё фото в браузере и смотрите результаты.
-  2. Вариант А: копируете адрес страницы результатов и вставляете его в окне «Вставить ссылку на результаты».
-     Для Google включите «Открыть в браузере (Selenium)» — страницу откроет настоящий Chrome/Edge/Firefox (core/browser_fetch.py).
-     Вариант Б: сохраняете страницу (Ctrl+S) и выбираете файл .html. Вариант В: вставляете адреса картинок по строкам.
-  3. Программа находит на странице картинки, скачивает их, сравнивает с исходным через CLIP + SIFT
-     и вытаскивает GPS из EXIF (если есть).
-  4. Временные файлы удаляются после анализа.
+How it works:
+  1. The user opens Google Lens in their own browser.
+  2. The result page is saved (Ctrl+S) as .html and loaded into the app, or
+     image URLs are pasted line by line. Static result pages can also be
+     fetched over plain HTTP by URL.
+  3. The app extracts images, downloads them and compares them with the source
+     photo via CLIP + SIFT, pulling GPS from EXIF when present.
+  4. Temporary files are deleted after analysis.
+
+Automatic browser access to Google/Yandex/DuckDuckGo is not implemented.
 
 Безопасность скачивания (картинки берутся с чужих сайтов и считаются недоверенными):
   * только http/https, адреса во внутренней сети и на этом компьютере запрещены (в том числе после перенаправлений);
@@ -34,7 +36,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 import requests
 from PIL import Image
 
-from . import build_flags as features, logbus, overpass, sun_scan
+from . import logbus, overpass, sun_scan
 from .paths import CACHE_DIR
 
 log = logbus.get("websearch")
@@ -559,17 +561,6 @@ def _data_sources(html, urls, sources):
     return added
 
 
-def _browser_hint():
-    from . import browser_fetch as bf
-
-    i = bf.LAST
-    where = (f" Браузер остановился на: {i.get('url', '')[:120]} · заголовок «{i.get('title', '')[:60]}» · "
-             f"текст: «{i.get('text', '')[:120]}». Снимки окна: cache/compare/browser_last*.png.") if i else ""
-    return ("Результатов в окне браузера не появилось. Ссылка на результаты Lens может не открываться в другом сеансе: "
-            "когда окно откроется, загрузите фото в Lens прямо в нём (или пройдите проверку) и дождитесь плиток — "
-            "программа ждёт до 90 с." + where)
-
-
 def _json_blobs(html):
     """JSON-данные, встроенные в страницу: AF_initDataCallback({... data:[...] ...}) и целиком-JSON скрипты."""
     import json
@@ -695,11 +686,13 @@ def _no_source_report(html, urls, sources, limit=6):
         pass
 
 
-def urls_from_page(kind: str, value: str, say=None, sources=None, engines=None) -> list:
-    """kind: 'url' — адрес страницы результатов (обычный запрос), 'browser' — тот же адрес, но через
-    настоящий браузер (Selenium; нужно для Google), 'lens' — фото само загружается в Google Lens в окне браузера
-    (ссылка не нужна), 'file' — сохранённая .html."""
-    extra, srcmap = None, {}
+def urls_from_page(kind: str, value: str, say=None, sources=None) -> list:
+    """Collect image URLs from a saved HTML file ('file') or a plain HTTP(S) page ('url').
+
+    Browser automation (Google Lens/Images, Yandex, DuckDuckGo) is intentionally
+    not used: dynamic result pages must be saved by the user (Ctrl+S) and loaded
+    as a file. Static pages can still be fetched over plain HTTP.
+    """
     _SEARCH_NOTES.clear()
     if kind == "file":
         p = Path(value)
@@ -707,45 +700,19 @@ def urls_from_page(kind: str, value: str, say=None, sources=None, engines=None) 
             raise WebSearchError("Файл не найден или слишком большой (предел 20 МБ)")
         html, base = p.read_bytes().decode("utf-8", "replace"), ""
     else:
-        if kind not in ("lens", "auto") and not value.lower().startswith(("http://", "https://")):
+        if not value.lower().startswith(("http://", "https://")):
             raise WebSearchError("Адрес должен начинаться с http:// или https://")
-        if kind in ("browser", "lens", "auto"):
-            if kind == "browser":
-                host = urlparse(value).hostname or ""
-                if not _public_host(host):
-                    raise WebSearchError(f"Адрес «{host}» не публичный или не найден")
-            elif not Path(value).is_file():
-                raise WebSearchError("Файл исходного фото не найден")
-            from . import browser_fetch
-
-            try:
-                if kind == "browser":
-                    html, base, extra, shots, srcmap = browser_fetch.fetch_page(value, say)
-                else:                                   # «автоматически»: Google + Яндекс в одном окне
-                    html, base, extra, shots, srcmap, enotes = browser_fetch.fetch_search(
-                        value, say, engines=tuple(engines) if engines else ("google", "yandex"))
-                    _SEARCH_NOTES.extend(enotes)
-                _SHOTS.clear()
-                _SHOTS.update(shots)
-                _TITLES.update(getattr(browser_fetch, "TITLES", {}))
-                _DOMAINS.update(getattr(browser_fetch, "DOMAINS", {}))
-            except browser_fetch.BrowserError as e:
-                raise WebSearchError(str(e)) from e
-        else:
-            data, ctype, final = _fetch(value, MAX_PAGE)
-            if "html" not in ctype.lower() and "text" not in ctype.lower():
-                raise WebSearchError(f"По адресу не страница, а «{ctype or 'неизвестный тип'}»")
-            html, base = data.decode("utf-8", "replace"), final
-    urls = urls_from_html(html, base, extra=extra, sources=sources)
-    if kind in ("browser", "lens", "auto") and sources is not None:
-        added = _browser_sources({u: h for u, h in srcmap.items() if u in urls}, sources)
-        log.info("источников определено по живой странице: +%d", added)
-    try:  # для разбора: что именно отдал поисковик и у скольких картинок нашлась страница-источник
+        data, ctype, final = _fetch(value, MAX_PAGE)
+        if "html" not in ctype.lower() and "text" not in ctype.lower():
+            raise WebSearchError(f"По адресу не страница, а «{ctype or 'неизвестный тип'}»")
+        html, base = data.decode("utf-8", "replace"), final
+    urls = urls_from_html(html, base, sources=sources)
+    try:
         COMPARE_DIR.mkdir(parents=True, exist_ok=True)
         (COMPARE_DIR / "last_page.html").write_text(html[:3_000_000], encoding="utf-8")
     except OSError:
         pass
-    for img, src_ in list((sources or {}).items()):        # ссылка на файл картинки — не страница: это оригинал для скачивания
+    for img, src_ in list((sources or {}).items()):
         if _NOT_PAGE.search(src_ or ""):
             _FULLIMG.setdefault(img, src_)
             del sources[img]
@@ -767,11 +734,8 @@ def urls_from_page(kind: str, value: str, say=None, sources=None, engines=None) 
         log.debug("отчёт по плиткам без источника не собран: %s", e)
     if not urls:
         raise WebSearchError(
-            "На странице не нашлось картинок. "
-            + (_browser_hint() if kind in ("browser", "lens", "auto") else
-               "Google и другие поисковики отдают результаты только браузеру (нужен JavaScript и ваш вход). "
-               "Включите «Открыть в браузере (Selenium)», либо сохраните страницу (Ctrl+S) и выберите файл кнопкой «Из файла…», "
-               "либо вставьте адреса картинок по одному на строку."))
+            "На странице не нашлось картинок. Сохраните страницу результатов (Ctrl+S) "
+            "и выберите её кнопкой «Из файла…» или вставьте адреса картинок по строкам.")
     log.info("на странице найдено картинок: %d", len(urls))
     return urls
 
@@ -1090,16 +1054,14 @@ def _compare_core(photo_path, urls, locator=None, on_progress=None, page=None, s
     t0 = time.time()
     gps_in = gps_in or {}
 
-    if page:
+    if page and page[0] in ("url", "file"):
         say("Читаю страницу результатов…", 0.05)
         sources = {}
-        if page[0] in ("lens", "auto"):
-            page = ("auto", str(photo_path))             # ищем по выбранному фото (или по фото из анализа)
-        urls = urls_from_page(page[0], page[1], say=say, sources=sources, engines=engines)
+        urls = urls_from_page(page[0], page[1], say=say, sources=sources)
     else:
         sources = dict(sources_in or {})
     urls = [u.strip() for u in urls if u and u.strip().startswith(("http://", "https://", "data:image/"))]
-    page_url = page[1] if page and page[0] in ("url", "browser") else ""
+    page_url = page[1] if page and page[0] in ("url", "file") else ""
     if not urls:
         raise WebSearchError("Нет валидных URL (должны начинаться с http:// или https://)")
 
@@ -1123,7 +1085,7 @@ def _compare_core(photo_path, urls, locator=None, on_progress=None, page=None, s
     notes = list(_SEARCH_NOTES)
     if len(paths) < len(urls):
         notes.append(f"Не скачалось {len(urls) - len(paths)} из {len(urls)} картинок (недоступный сервер, слишком мелкие значки "
-                     f"или повторы). Если среди нужных фото пусто — включите открытие через браузер (Selenium).")
+                     f"или повторы). Если среди нужных фото пусто — сохраните страницу результатов целиком (Ctrl+S) и загрузите .html.")
     if street_only and locator is not None:
         say("Отбираю уличные снимки…", 0.4)
         paths, hidden = _street_filter(locator, paths)
@@ -2041,8 +2003,7 @@ def _reverse_addresses(cands, say, limit=8):
 
 
 # ---------------------------------------------------------------- несколько источников
-ALL_ENGINES = (("google", "yandex", "duckduckgo", "wikipedia")
-               if features.allow_scraping() else ("wikipedia",))
+ALL_ENGINES = ("wikipedia",)
 
 
 def _cand_sort_key(x):
@@ -2188,27 +2149,6 @@ def _compare_urls_main(photo_path, urls, locator=None, on_progress=None, page=No
         else:
             _SEARCH_NOTES.append("Википедия: нет точки для поиска — нужны адрес или координаты из результатов "
                                  "либо точка на карте / гипотеза GeoCLIP.")
-    if "duckduckgo" in eng and stage2:
-        qs = _ddg_queries(res1)
-        if qs:
-            from . import browser_fetch
-
-            try:
-                imgs, shots, srcmap, dnotes = browser_fetch.fetch_text_images(qs, sub(0.7, 0.8))
-                _SHOTS.update(shots)
-                _TITLES.update(getattr(browser_fetch, "TITLES", {}))
-                _DOMAINS.update(getattr(browser_fetch, "DOMAINS", {}))
-                _SEARCH_NOTES.extend(dnotes)
-                urls2.extend(imgs)
-                _browser_sources(srcmap, sources2)
-            except browser_fetch.Stopped:
-                raise
-            except browser_fetch.BrowserError as e:
-                _SEARCH_NOTES.append("DuckDuckGo: " + str(e))
-        else:
-            _SEARCH_NOTES.append("DuckDuckGo ищет по тексту, а не по фото; адресов для запроса пока нет — "
-                                 "они появляются, когда у похожих фото найден адрес.")
-
     known = {c["url"] for c in (res1["candidates"] if res1 else [])}
     urls2 = [u for u in dict.fromkeys(urls2) if u not in known]
     res2 = None
@@ -2283,41 +2223,8 @@ def _brand_pages(urls, sources, brand):
 
 
 def _find_on_brand(c, say, engines):
-    """Ищет это фото (картинку кандидата) поисковиком по картинке и берёт страницу того сайта, чей знак на фото.
-    Возвращает True, если страница найдена и записана в c["source"]."""
-    brand = c["watermark"]["brand"]
-    src = {}
-    try:
-        urls = urls_from_page("auto", c["file"], say=say, sources=src, engines=engines)
-    except WebSearchError as e:
-        log.info("поиск %s по фото кандидата: %s", brand, str(e)[:120])
-        return False
-    pairs = _brand_pages(urls, src, brand)
-    if not pairs:
-        log.info("поиск %s по фото кандидата: страниц сайта среди результатов нет (всего картинок %d)", brand, len(urls))
-        return False
-    # из страниц сайта берём ту, чья миниатюра больше всех похожа на кандидата
-    try:
-        h0 = _dhash(c["file"])
-    except Exception:  # noqa: BLE001
-        h0 = None
-    best, best_d = pairs[0][0], 99
-    if h0 is not None:
-        got = download_images([u for _p, u in pairs[:8]], base=_stage_base[0] + 500)
-        _stage_base[0] += 1000
-        by_url = {u: pth for pth, u, _g in got}
-        for pg, u in pairs[:8]:
-            if u in by_url:
-                try:
-                    d = bin(h0 ^ _dhash(by_url[u])).count("1")
-                except Exception:  # noqa: BLE001
-                    continue
-                if d < best_d:
-                    best, best_d = pg, d
-    c["source"], c["source_approx"] = best, False
-    c["source_verified"] = best_d <= 10
-    c["watermark"]["found"] = True
-    return True
+    """Automatic image search is disabled; brand pages are not looked up."""
+    return False
 
 
 def _watermark_pass(res, photo_path, say, eng, limit=3):

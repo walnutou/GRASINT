@@ -36,7 +36,7 @@ class AutoOptions:
     country_iso: str = ""
     region_code: str = ""
     deep: bool = True            # Mapillary + камеры + Google Lens/веб-поиск
-    deep_web: bool = True        # открывать браузер и искать похожие фото
+    deep_web: bool = False       # automatic browser search is disabled
     plants: bool = False         # определять растения (PlantNet, долго)
 
 
@@ -792,49 +792,10 @@ def analyze(paths, cfg, get_locator, gaz_fn=None, opts: AutoOptions | None = Non
             log.exception("камеры")
             deep["notes"].append(f"Камеры: {e}")
 
-    if opts.deep and opts.deep_web and photo and not stop():
-        _say(progress, "8/9 похожие фото: Google Lens и веб", 0.90)
-        city_name = (opts.city or (best or {}).get("city") or "").strip()
-        gaz = gaz_fn() if gaz_fn else None
-        place_arg = None
-        if city_name:
-            def _resolve(say):
-                from . import city_search
-                c = city_search.find_one(gaz, city_name, [opts.region_code] if opts.region_code else None)
-                if not c:
-                    return [], [f"Город «{city_name}» не найден в справочнике"]
-                return [c], []
+    if opts.deep and photo:
+        deep["notes"].append("Автоматический Google Lens/веб-поиск отключён: сохраните страницу результатов вручную.")
 
-            place_arg = {"resolve": _resolve, "per_city": 20, "threshold": 0.70,
-                         "stats": {}, "city_name": city_name,
-                         "overpass_url": str((cfg or {}).get("overpass_url")
-                                             or "https://overpass-api.de/api/interpreter")}
-        hints = [{"lat": p["lat"], "lon": p["lon"],
-                  "label": ", ".join(x for x in (p.get("city"), p.get("iso")) if x)}
-                 for p in top[:3] if p.get("lat") is not None]
-        try:
-            from . import web_search
-            web_search.CANCEL.clear()
-            try:
-                from . import browser_fetch
-                browser_fetch.STOP.clear()
-            except Exception:  # noqa: BLE001
-                pass
-            ws = web_search.compare_urls(
-                photo, [], locator=get_locator(), page=("auto", ""),
-                hints=hints, place=place_arg,
-                engines=(cfg or {}).get("ws_engines") or None,
-                street_only=bool((cfg or {}).get("ws_street_only", True)),
-                on_progress=lambda m, f=None: _say(
-                    progress, "8/9 " + str(m), 0.90 + 0.08 * float(f or 0)))
-            deep["web_search"] = ws
-            n_ws = len((ws or {}).get("candidates") or [])
-            deep["notes"].append(f"Веб-поиск: найдено похожих {n_ws}")
-        except Exception as e:  # noqa: BLE001
-            log.exception("веб-поиск")
-            deep["notes"].append(f"Веб-поиск: {str(e).splitlines()[0][:160]}")
-    elif opts.deep and photo and not opts.deep_web:
-        deep["notes"].append("Google Lens/веб-поиск выключен")
+
 
     if opts.plants and photo and not stop():
         _say(progress, "8/9 растения", 0.97)

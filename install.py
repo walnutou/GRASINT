@@ -1,6 +1,6 @@
 """Установка GRASINT: python install.py   (Windows / Linux / macOS)
 
-Создаёт папку .venv, ставит PyTorch (версия для процессора) и ВСЕ библиотеки (в том числе selenium, transformers,
+Создаёт папку .venv, ставит PyTorch (версия для процессора) и ВСЕ библиотеки (в том числе transformers,
 open_clip, EasyOCR, поддержку фото iPhone) и в конце проверяет, что всё импортируется.
 Веса нейросетей (GeoCLIP/CLIP, GeoRSCLIP, SegFormer, OWL-ViT, модели OCR) install.py НЕ качает — их скачивают
 в программе: Settings → кнопки загрузки моделей (или они сами подтянутся при первом использовании).
@@ -94,7 +94,7 @@ def main():
     check = (
         "import importlib,sys\n"
         "mods=['customtkinter','tkinterdnd2','PIL','requests','socks','numpy','geonamescache','tzdata','geoclip','transformers',"
-        "'open_clip','cv2','tkintermapview','huggingface_hub','safetensors','selenium','psutil','torch','torchvision']\n"
+        "'open_clip','cv2','tkintermapview','huggingface_hub','safetensors','psutil','torch','torchvision']\n"
         "opt=['easyocr','pillow_heif']\n"
         "bad=[m for m in mods if importlib.util.find_spec(m) is None]\n"
         "print('НЕ УСТАНОВЛЕНЫ: '+', '.join(bad) if bad else 'Все обязательные библиотеки на месте.')\n"

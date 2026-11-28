@@ -5,10 +5,8 @@ mode disables them:
 
     GRASINT_COMMERCIAL=1 ./launcher
 
-Automatic scraping of Google/Yandex/DuckDuckGo is OFF by default because it
-violates their terms of service. Enable it explicitly, at your own risk:
-
-    GRASINT_ALLOW_SCRAPING=1
+Automatic scraping of Google/Yandex/DuckDuckGo is not implemented: it
+violates their terms of service. There is no flag to enable it.
 
 Other toggles:
 
@@ -38,10 +36,6 @@ def allow_agpl() -> bool:
 def allow_noncommercial() -> bool:
     return (not COMMERCIAL) or _on("GRASINT_ALLOW_NONCOMMERCIAL")
 
-
-def allow_scraping() -> bool:
-    # Opt-in only: automated search pages violate third-party terms of use.
-    return _on("GRASINT_ALLOW_SCRAPING")
 
 
 def allow_esri() -> bool:

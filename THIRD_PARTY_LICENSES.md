@@ -16,7 +16,6 @@ are the components it uses and their terms. Licenses are stated as of November
 | NumPy | BSD-3-Clause |
 | OpenCV (opencv-python-headless) | Apache-2.0 |
 | Requests | Apache-2.0 |
-| Selenium | Apache-2.0 |
 | psutil | BSD-3-Clause |
 | cryptography | Apache-2.0 / BSD |
 | geonamescache | MIT |
