@@ -23,32 +23,53 @@ README.ru.md  Русская версия
 
 ## Download and install
 
-### Windows
+Ready-to-use builds are attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest).
 
-1. `GRASINT.exe` — the main file. On the first run it opens the install page in the browser (no console): install folder, shortcuts, optional API keys and a progress page with percentages. It copies the embedded app, creates `.venv`, installs PyTorch (CPU) and the libraries, makes shortcuts, and downloads the weights (~7 GB). After that, every next launch starts GRASINT directly; `GRASINT.exe --install` forces the installer again.
-2. `GRASINT-portable.exe` — the compiled application with all libraries inside, attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest). No Python and no installation needed. Models are downloaded on first use or via **Settings → Download for work**.
-3. `windows/install.exe` — the explicit installer (same page) if you want to install without the launcher mode.
+### Windows 10/11 (x64)
 
-If `GRASINT.exe` is not in the repository because of GitHub's 100 MB file limit, it is attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest).
+1. **`GRASINT.exe`** (~463 MiB, 485 504 795 bytes) — portable app. Python, every library and the 3D map are already inside: no installation, no console window. Models (~7 GB) are downloaded on demand or from **Settings -> Download for work**.
+2. **`install.exe`** (~41 MiB, 42 689 743 bytes) — installer. Pick the folder, tick **model weights (~7 GB)**, **3D map (~91 MiB)** and **shortcuts**, and it downloads only what you tick, showing the percentage. Use it when you want a desktop/Start-menu shortcut.
+3. `GRASINT-1.0.4-windows.zip` (~66 MiB) — sources plus `install.exe`, for running from source.
 
-Requirements: Windows 10/11, 8 GB RAM (16 GB recommended), ~10 GB disk with models.
+Both EXEs are not code-signed, so SmartScreen may ask for confirmation: **More info -> Run anyway**.
+
+Requirements: Windows 10/11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models. The 3D map opens in Chrome/Chromium/Edge with hardware WebGL; weak integrated graphics switch to the light rendering mode automatically.
 
 ### Linux
 
+#### Arch Linux and other x86_64 distributions (prebuilt)
+
 ```sh
-cd linux
-python3 install.py      # creates .venv, installs PyTorch CPU and the libraries
+sudo pacman -S --needed python tk        # Arch; on Debian/Ubuntu: sudo apt install python3 python3-tk
+chmod +x GRASINT-arch-x86_64
+./GRASINT-arch-x86_64                    # opens the install page in the browser
+```
+
+Silent install (no browser, logs to the terminal):
+
+```sh
+./GRASINT-arch-x86_64 --silent --dir ~/GRASINT
+```
+
+The installer downloads `GRASINT-1.0.4-linux.zip` from the latest release, copies the app to `~/GRASINT`, creates `.venv`, installs PyTorch (CPU) and the libraries, adds the `grasint.desktop` menu entry, and downloads the 3D map (`streets-gl.zip`) if you tick it. After that, start GRASINT from the menu or with `~/GRASINT/launcher`.
+
+`GRASINT.sh` is the same installer packaged as a self-extracting shell script (any distribution):
+
+```sh
+chmod +x GRASINT.sh
+./GRASINT.sh
+```
+
+#### From sources
+
+```sh
+git clone https://github.com/walnutou/GRASINT.git
+cd GRASINT/linux
+python3 install.py
 python3 run.py
 ```
 
-A single-file binary installer can be built on Linux (PyInstaller does not cross-compile):
-
-```sh
-cd linux
-sh build_linux_installer.sh   # produces installer-linux and repacks the zip
-```
-
-The Linux sources are intentionally left as they were: the current release is configured for Linux.
+Requires Python 3.10-3.14 with tkinter.
 
 ## What gets installed
 
