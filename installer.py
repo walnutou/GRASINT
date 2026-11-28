@@ -1004,7 +1004,7 @@ def run_web():
     srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
     port = srv.server_address[1]
     url = f"http://127.0.0.1:{port}/"
-    threading.Timer(0.3, lambda: webbrowser.open(url)).start()
+    threading.Timer(0.3, lambda: webbrowser.open(url, new=1, autoraise=True)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
