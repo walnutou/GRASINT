@@ -1664,8 +1664,8 @@ class SunPage(T.Page):
         elif mode == "Авто" and v:
             txt = f"по блоку Terrain: {terrain.RU[v['class']]} {v['p'] * 100:.0f}%"
         elif mode == "Авто":
-            txt = "на вкладке Terrain нет уверенного ответа: пока не учитывается"
-            warn = True
+            txt = ""
+            warn = False
         else:
             txt = "убираются регионы, где такой местности нет"
         lbl.configure(text=txt, text_color=C["warn"] if warn else C["mute"])

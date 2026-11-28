@@ -457,7 +457,7 @@ class AnalyzePage(T.Page):
         if self.app.pre.get("conv_tz") != cur:
             self.app.set_pre(conv_tz=cur)
         self.conv_tz_btn.configure(text=cur, state="disabled" if self._tz_locked else "normal")
-        self.conv_tz_note.configure(text=note)
+        self.conv_tz_note.configure(text="")
 
     def _tz_pick(self):
         if self._tz_locked:
@@ -537,7 +537,7 @@ class AnalyzePage(T.Page):
 
     def _render_next(self, st):
         text, page, label = guide.next_step(st, self.app.busy)
-        self.b_next.configure(text="➜ " + text)
+        self.b_next.configure(text=("➜ " + text) if text else "")
         self._next_page = page
         if page:
             self.next_btn.configure(text=label, command=self._go_next)
@@ -611,14 +611,14 @@ class AnalyzePage(T.Page):
         app, st = self.app, self.app.sess
         self._sync_pre()
         self._tz_text()
-        show_hist = app.cfg.get("keep_history", True)
+        entries = history.list_entries()
+        show_hist = app.cfg.get("keep_history", True) and bool(entries)
         if show_hist and not self._hist_shown:
             self.hist_row.pack(fill="x", padx=PAD, pady=(0, 16), after=self.drop)
             self._hist_shown = True
         elif not show_hist and self._hist_shown:
             self.hist_row.pack_forget()
             self._hist_shown = False
-        entries = history.list_entries()
         self._hist_ids = {label: eid for eid, label in entries}
         vals = [label for _, label in entries] or ["— пусто —"]
         self.hist_menu.configure(values=vals)

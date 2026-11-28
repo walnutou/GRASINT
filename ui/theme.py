@@ -243,8 +243,18 @@ class Page(ctk.CTkFrame):
         self._rewrap_job = None
         self.bind("<Configure>", self._on_resize)
 
+    def refresh_scroll(self):
+        try:
+            cv = self.sf._parent_canvas
+            cv.configure(scrollregion=cv.bbox("all"))
+            if self.sf.winfo_reqheight() <= cv.winfo_height() + 2:
+                cv.yview_moveto(0)
+        except Exception:  # noqa: BLE001
+            pass
+
     def scroll_top(self):
         try:
+            self.refresh_scroll()
             self.sf._parent_canvas.yview_moveto(0)
         except Exception:  # noqa: BLE001
             pass

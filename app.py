@@ -689,6 +689,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             self._animate(old, new, sign)
         new.scroll_top()
         self.after(70, new.rewrap)
+        self.after(120, new.refresh_scroll)
         if name == "analyze":
             self.after(50, self._register_dnd)
 

@@ -530,7 +530,7 @@ class NotebookPage(T.Page):
         vh = max(160, self.graph.winfo_height() or 600)
         w = max(1.0, self._data_layout["width"])
         h = max(1.0, self._data_layout["height"])
-        return max(0.05, min(1.2, (vw - 60) / w, (vh - 60) / h))
+        return max(0.5, min(1.2, (vw - 60) / w, (vh - 60) / h))
 
     def _zoom_by(self, k):
         """Кнопки и колесо «назад»: отдаление/приближение вокруг центра графа."""
@@ -567,7 +567,7 @@ class NotebookPage(T.Page):
         ch = max(240, self.graph.winfo_height() or 500)
         w = max(1.0, self._data_layout["width"])
         h = max(1.0, self._data_layout["height"])
-        self._zoom = max(0.05, min(1.2, (cw - 60) / w, (ch - 60) / h))
+        self._zoom = max(0.5, min(1.2, (cw - 60) / w, (ch - 60) / h))
         self._user_moved = True
         self._draw_graph()
 
@@ -789,8 +789,9 @@ class NotebookPage(T.Page):
         cw = max(80, g.winfo_width() or 900)
         ch = max(120, g.winfo_height() or 500)
         pad = 24
-        # текст плавно уменьшается при отдалении и упирается в максимум при приближении
-        fs, fts = 9.0, 11.0
+        # текст масштабируется вместе с графом, но не становится нечитаемым
+        fs = max(7.5, 9.0 * s)
+        fts = max(9.0, 11.0 * s)
 
         content_w = self._data_layout["width"] * s
         content_h = self._data_layout["height"] * s

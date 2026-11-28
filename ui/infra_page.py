@@ -609,6 +609,7 @@ class InfraPage(T.Page):
         cols = 2 if (self.results.winfo_width() or 900) >= 820 else 1
         for i in range(cols):
             self.results.grid_columnconfigure(i, weight=1, uniform="res")
+        self.after(60, self.refresh_scroll)
         for i, r in enumerate(rows[:100]):
             c = T.card(self.results)
             c.grid(row=i // cols, column=i % cols, sticky="nsew", padx=(0 if i % cols == 0 else 6, 0), pady=(0, 6))
