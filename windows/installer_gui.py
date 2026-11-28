@@ -25,6 +25,10 @@ if os.environ.get("GRASINT_TEST_NOMODELS") == "1":
     HTML = HTML.replace(
         "models:document.getElementById('swModels').classList.contains('on')",
         "models:false")
+if os.environ.get("GRASINT_TEST_NO3D") == "1":
+    HTML = HTML.replace(
+        "three_d:document.getElementById('sw3d').classList.contains('on')",
+        "three_d:false")
 
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 SRC = HERE / "appsrc"
@@ -140,11 +144,11 @@ def pick_directory(initial: str) -> str:
         return ""
 
 
-def run_install(dest: Path, shortcuts: bool, models: bool):
+def run_install(dest: Path, shortcuts: bool, models: bool, three_d: bool):
     ST.dest = dest
     try:
         venv_py, launcher = core.install_source(
-            SRC, dest, models=models, shortcuts=shortcuts,
+            SRC, dest, models=models, shortcuts=shortcuts, three_d=three_d,
             progress=ST.step, log=ST.add)
         with ST.lock:
             ST.launcher = launcher
@@ -215,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(
                 target=run_install,
                 args=(dest, bool(body.get("shortcuts", True)),
-                      bool(body.get("models", True))),
+                      bool(body.get("models", True)), bool(body.get("three_d", True))),
                 daemon=True).start()
             self._json({"ok": True})
         elif self.path == "/api/open":
@@ -232,7 +236,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    if "--install" not in sys.argv:
+    exe_name = Path(sys.executable).name.lower()
+    # install.exe всегда показывает установщик; --install делает то же для любого имени.
+    if not exe_name.startswith("install") and "--install" not in sys.argv:
         dest = _saved_dir()
         if _installed(dest):
             pyw = dest / ".venv" / "Scripts" / "pythonw.exe"

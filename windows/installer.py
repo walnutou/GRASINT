@@ -439,7 +439,50 @@ def install_models(dest: Path, venv_py: Path, log=log):
     _stream([str(venv_py), "-u", "-c", code], dest, log)
 
 
-def install_source(src: Path, dest: Path, *, models=True, shortcuts=True,
+def fetch_3d_asset(repo: str, dest: Path, log=log, api: str = DEFAULT_API) -> bool:
+    """Скачивает необязательный архив 3D-карты Streets GL из последнего релиза."""
+    target = dest / "assets" / "streets-gl"
+    if (target / "index.html").is_file():
+        log("3D-карта уже на месте.")
+        return True
+    try:
+        url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
+        req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            doc = json.loads(r.read().decode("utf-8"))
+        asset = next((a for a in (doc.get("assets") or [])
+                      if str(a.get("name", "")) == "streets-gl.zip"), None)
+        if asset is None:
+            log("3D-карта: в релизе нет streets-gl.zip — пропускаю.")
+            return False
+        log("Скачиваю 3D-карту Streets GL (~100 МБ)…")
+        tmp = dest / ".streets-gl.zip.part"
+        _download(asset["browser_download_url"], tmp)
+        digest = str(asset.get("digest") or "")
+        if digest.lower().startswith("sha256:"):
+            got = hashlib.sha256(tmp.read_bytes()).hexdigest()
+            if got != digest.split(":", 1)[1].lower():
+                tmp.unlink(missing_ok=True)
+                log("3D-карта: SHA-256 не совпал — пропускаю.")
+                return False
+        target_root = (dest / "assets").resolve()
+        target_root.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(tmp) as z:
+            for name in z.namelist():
+                out = (target_root / name).resolve()
+                if target_root != out and target_root not in out.parents:
+                    raise ValueError("небезопасный путь в архиве 3D-карты")
+            z.extractall(target_root)
+        tmp.unlink(missing_ok=True)
+        ok = (target / "index.html").is_file()
+        log("3D-карта установлена." if ok else "3D-карта: в архиве нет папки streets-gl.")
+        return ok
+    except Exception as e:  # noqa: BLE001
+        log("3D-карта не установилась: " + str(e)[:160])
+        return False
+
+
+def install_source(src: Path, dest: Path, *, models=True, shortcuts=True, three_d=True,
                    progress=lambda p, m: None, log=log):
     """Установка из локальной папки с исходниками (встроенной в install.exe)."""
     src = src.resolve()
@@ -474,8 +517,12 @@ def install_source(src: Path, dest: Path, *, models=True, shortcuts=True,
     else:
         log("Ярлыки не создавались.")
 
+    if three_d:
+        progress(88, "Скачиваю 3D-карту (~100 МБ)")
+        fetch_3d_asset(DEFAULT_REPO, dest, log)
+
     if models:
-        progress(88, "Скачиваю веса моделей (~7 ГБ)")
+        progress(92, "Скачиваю веса моделей (~7 ГБ)")
         install_models(dest, venv_py, log)
 
     progress(100, "Готово")

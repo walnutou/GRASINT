@@ -120,6 +120,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <div class="card">
 <div class="opt"><div><b data-i18n="o1t"></b><small data-i18n="o1s"></small></div><span class="req" data-i18n="req"></span></div>
 <div class="opt"><div><b data-i18n="o2t"></b><small data-i18n="o2s"></small></div><span class="sw on" id="swModels" onclick="this.classList.toggle('on')"></span></div>
+<div class="opt"><div><b data-i18n="o4t"></b><small data-i18n="o4s"></small></div><span class="sw on" id="sw3d" onclick="this.classList.toggle('on')"></span></div>
 <div class="opt"><div><b data-i18n="o3t"></b><small data-i18n="o3s"></small></div><span class="sw on" id="swShort" onclick="this.classList.toggle('on')"></span></div>
 </div></section>
 <section class="panel" id="p2"><span class="num">03</span>
@@ -155,7 +156,7 @@ b2:"• Веса моделей скачиваются один раз (~7 ГБ)
 b3:"• Ключи API можно пропустить — приложение всё равно запустится.",
 folder:"Папка",folder_d:"Куда ставить, ставить ли окружение и веса.",k1:"Шаг 02 · Папка",
 h1:"Куда установить",o1t:"Окружение и зависимости",o1s:"venv, PyTorch CPU, библиотеки — один раз",
-o3t:"Создать ярлыки",o3s:"«Пуск» и рабочий стол",o2t:"Веса моделей",o2s:"9 компонентов, ~7 ГБ, только отсутствующие",
+o3t:"Создать ярлыки",o3s:"«Пуск» и рабочий стол",o4t:"3D-карта (~100 МБ)",o4s:"Streets GL: солнце и тени",o2t:"Веса моделей",o2s:"9 компонентов, ~7 ГБ, только отсутствующие",
 keys:"Ключи",keys_d:"Сервисы карт, погоды и растений — по желанию.",k2:"Шаг 03 · Ключи",
 h2:"Ключи API",l2:"Необязательно. Пустое поле — ключ не сохраняется.",
 install:"Установка",install_d:"Скачивание, проверка и запуск приложения.",k3:"Шаг 04 · Установка",
@@ -172,7 +173,7 @@ b2:"• Model weights are downloaded once (~7 GB).",
 b3:"• API keys are optional — the app runs without them.",
 folder:"Folder",folder_d:"Where to install, plus environment and weights.",k1:"Step 02 · Folder",
 h1:"Install location",o1t:"Environment and dependencies",o1s:"venv, PyTorch CPU, libraries — one time",
-o3t:"Create shortcuts",o3s:"Start menu and desktop",o2t:"Model weights",o2s:"9 components, ~7 GB, missing ones only",
+o3t:"Create shortcuts",o3s:"Start menu and desktop",o4t:"3D map (~100 MB)",o4s:"Streets GL: sun and shadows",o2t:"Model weights",o2s:"9 components, ~7 GB, missing ones only",
 keys:"Keys",keys_d:"Maps, weather and plant services — optional.",k2:"Step 03 · Keys",
 h2:"API keys",l2:"Optional. An empty field is not saved.",
 install:"Install",install_d:"Download, verification and launch.",k3:"Step 04 · Install",
@@ -232,7 +233,7 @@ async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST',
 headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:dirEl.value,lang:lang})});
 const j=await r.json();if(j.path){dirEl.value=j.path;localStorage.setItem('grasint_dir',j.path)}}
 async function start(){started=true;running=true;done=false;layout();
-const body={dir:dirEl.value,deps:true,models:document.getElementById('swModels').classList.contains('on'),lang:lang,keys:{},shortcuts:document.getElementById('swShort').classList.contains('on')};
+const body={dir:dirEl.value,deps:true,models:document.getElementById('swModels').classList.contains('on'),three_d:document.getElementById('sw3d').classList.contains('on'),lang:lang,keys:{},shortcuts:document.getElementById('swShort').classList.contains('on')};
 KEYS.forEach(([id])=>{const v=document.getElementById(id).value.trim();if(v)body.keys[id]=v});
 localStorage.setItem('grasint_dir',body.dir);
 await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
