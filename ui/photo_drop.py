@@ -50,9 +50,11 @@ class PhotoDrop(ctk.CTkFrame):
         self.inner = ctk.CTkFrame(self.drop, fg_color="transparent")
         self.inner.place(relx=0.5, rely=0.5, anchor="center")
         self.prev = ctk.CTkLabel(self.inner, text="", fg_color="transparent")
-        self.title = T.label(self.inner, "", 15, weight="bold", anchor="center")
+        self.title = T.label(self.inner, "", 15, weight="bold", anchor="center",
+                             wraplength=max(120, size[0] - 24))
         self.title.pack()
-        self.hint = T.muted(self.inner, "", 12, anchor="center", justify="center")
+        self.hint = T.muted(self.inner, "", 12, anchor="center", justify="center",
+                            wraplength=max(120, size[0] - 24))
         self.hint.pack(pady=(4, 0))
         for w in (self.drop, self.inner, self.prev, self.title, self.hint):
             w.bind("<ButtonPress-1>", self._on_press)

@@ -882,7 +882,7 @@ launch:"Launch",retry:"Retry",installing:"Installing…",dont_close:"Do not clos
 done_title:"Done",done_lead:"The app is installed."}};
 function t(k){const v=I18N[lang][k];return v!==undefined?v:I18N.ru[k]}
 let step=0, done=false, running=false, started=false, poll=null;
-let lang=localStorage.getItem('grasint_lang')||'ru';
+let lang=localStorage.getItem('grasint_lang')||'en';
 const pager=document.getElementById('pager'), track=document.getElementById('track');
 const dirEl=document.getElementById('dir');
 dirEl.value=localStorage.getItem('grasint_dir')||'';
@@ -969,10 +969,10 @@ def saved_install_dir() -> str:
 def saved_lang() -> str:
     try:
         cfg = json.loads(config_path().read_text(encoding="utf-8"))
-        lang = str(cfg.get("lang") or "ru").strip().lower()
-        return lang if lang in ("ru", "en") else "ru"
+        lang = str(cfg.get("lang") or "en").strip().lower()
+        return lang if lang in ("ru", "en") else "en"
     except Exception:  # noqa: BLE001
-        return "ru"
+        return "en"
 
 
 def remember_install_dir(dest: Path):

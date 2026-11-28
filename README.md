@@ -9,7 +9,8 @@ shadows, signs, weather, terrain, roads and plants.
 GRASINT does not promise to "find the place in one click". It shows where the
 hypotheses agree and where they conflict, and leaves the decision to a human.
 
-> The interface is currently in Russian. English localization is in progress.
+> The interface is available in English (default) and Russian. Switch it in
+> **Settings → Language**; the app restarts to apply.
 
 ## What it does
 

@@ -4,7 +4,7 @@ import threading
 import customtkinter as ctk
 from PIL import Image
 
-from core import ai_status, exif, history, logbus, netcfg, ocr, thermal, updates
+from core import ai_status, exif, history, i18n, logbus, netcfg, ocr, thermal, updates
 from core.legal import show_policy
 from core.paths import BASE_DIR, CACHE_DIR, HISTORY_DIR
 from . import icons
@@ -494,6 +494,30 @@ class SettingsPage(T.Page):
         for w in self.home_view.winfo_children():
             w.destroy()
         T.title(self.home_view, "Настройки")
+        # language selector (applies after restart)
+        lang_card = T.card(self.home_view)
+        lang_card.pack(fill="x", padx=(PAD, max(4, PAD - 14)), pady=(0, 10))
+        lrow = ctk.CTkFrame(lang_card, fg_color="transparent", height=52, corner_radius=0)
+        lrow.pack(fill="x")
+        lrow.pack_propagate(False)
+        T.label(lrow, "Язык", 13).pack(side="left", padx=(16, 12))
+        cur_lang = str(self.app.cfg.get("lang", "en")).lower()
+        lang_var = ctk.StringVar(value="English" if cur_lang.startswith("en") else "Русский")
+
+        def _set_lang(value):
+            lang = "en" if str(value).lower().startswith("engl") else "ru"
+            if lang == str(self.app.cfg.get("lang", "en")).lower():
+                return
+            self.app.cfg["lang"] = lang
+            self.app.save_cfg()
+            i18n.set_lang(lang)
+            msg = ("Restart GRASINT to apply the language." if lang == "en"
+                   else "Перезапустите GRASINT, чтобы применить язык.")
+            self.app.toast(msg, 4000)
+
+        menu = ctk.CTkOptionMenu(lrow, values=["English", "Русский"], variable=lang_var,
+                                 width=150, height=32, command=_set_lang, font=T.font(12))
+        menu.pack(side="right", padx=(8, 12), pady=10)
         for group, keys in self.SECTION_GROUPS:
             T.dim(self.home_view, group, 8, mono=True).pack(anchor="w", padx=(PAD + 4, 0), pady=(8, 3))
             card = T.card(self.home_view)

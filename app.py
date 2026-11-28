@@ -20,9 +20,11 @@ import customtkinter as ctk
 from PIL import Image
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
-from core import (ai_status, city_search, exif, export, geocode, history, logbus,
+from core import (ai_status, city_search, exif, export, geocode, history, i18n, logbus,
                   mapillary, netcfg, netguard, ocr, osm, photo_match, pipeline, safety,
                   street_search, sun_scan, thermal, updates, web_search, webcams)
+from core import i18n as _i18n
+_i18n.install()
 from core.version import __version__
 from core.gazetteer import Gazetteer
 from core.paths import CACHE_DIR, CONFIG_PATH
@@ -61,6 +63,7 @@ except Exception:  # noqa: BLE001
     pass
 
 DEFAULT_CFG = {
+    "lang": "en",
     "prefer_russia": True,
     "exiftool_path": "", "clip_top_k": 10, "device": "cpu",
     "threads": max(1, (os.cpu_count() or 4) // 2), "model_id": MODEL_ID,
@@ -155,6 +158,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         self.withdraw()
 
         self.cfg = self._load_cfg()
+        i18n.set_lang(self.cfg.get("lang", "en"))
         T.apply_accent(self.cfg.get("accent", "olive"))
         netcfg.apply(self.cfg)
         history.set_enabled(self.cfg["keep_history"])
@@ -776,6 +780,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             self.after(50, self.pages[cur].rewrap)
 
     def toast(self, text, ms=2200):
+        text = i18n.tr(text)
         if self.toast_label is not None:
             self.toast_label.destroy()
         self.toast_label = ctk.CTkLabel(self, text="  " + text + "  ", fg_color=C["card2"], text_color=C["text"],

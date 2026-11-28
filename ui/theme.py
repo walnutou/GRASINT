@@ -10,6 +10,8 @@ import webbrowser
 
 import customtkinter as ctk
 
+from core import i18n
+
 C = {
     # фоны — почти чёрный графит, «терминал», без синевы и яркости
     "bg": "#0A0C0F", "bg2": "#0D1014", "bg_deep": "#07090B",
@@ -188,14 +190,14 @@ def textbox(parent, height=300, mono=True, **kw):
 def set_text(tb, text):
     tb.configure(state="normal")
     tb.delete("1.0", "end")
-    tb.insert("1.0", text)
+    tb.insert("1.0", i18n.tr_block(text))
     tb.configure(state="disabled")
 
 
 def title(parent, text, sub=""):
     f = ctk.CTkFrame(parent, fg_color="transparent")
     f.pack(fill="x", padx=PAD, pady=(24, 14))
-    label(f, text.upper(), 20, weight="bold", mono=True).pack(anchor="w")
+    label(f, i18n.tr(text).upper(), 20, weight="bold", mono=True).pack(anchor="w")
     if sub:
         muted(f, sub, 13, wraplength=820).pack(anchor="w", pady=(4, 0))
     return f
