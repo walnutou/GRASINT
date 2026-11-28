@@ -534,20 +534,19 @@ def gui():
                 lambda: dest_var.set(filedialog.askdirectory(initialdir=Path.home()) or dest_var.get()),
                 P["ghost"], P["text"], P["line"], width=160, height=36,
                 font=font).pack(side="left")
-    venv_var = tk.BooleanVar(value=True)
-    models_var = tk.BooleanVar(value=True)
     c2 = RoundedCard(p1, tk, P["bg"], P["card"], P["line"])
     c2.pack(fill="x", pady=8)
 
-    def option(title, sub, var):
+    def option(title, sub):
         row = tk.Frame(c2.inner, bg=P["card"]); row.pack(fill="x", pady=7)
         tx = tk.Frame(row, bg=P["card"]); tx.pack(side="left", fill="x", expand=True)
         tk.Label(tx, text=title, bg=P["card"], fg=P["text"], font=font).pack(anchor="w")
         tk.Label(tx, text=sub, bg=P["card"], fg=P["mute"], font=("Noto Sans", 9)).pack(anchor="w")
-        t = _Toggle(row, var, P["card"]); t.pack(side="right"); t.draw()
+        tk.Label(row, text="обязательно", bg=P["card"], fg=P["accent"],
+                 font=("Noto Sans", 9)).pack(side="right")
 
-    option("Окружение и зависимости", "venv, PyTorch CPU, библиотеки — один раз", venv_var)
-    option("Веса моделей", "9 компонентов, ~7 ГБ, только отсутствующие", models_var)
+    option("Окружение и зависимости", "venv, PyTorch CPU, библиотеки — один раз")
+    option("Веса моделей", "9 компонентов, ~7 ГБ, только отсутствующие")
 
     # --- шаг 3: ключи ---
     p2 = new_page("keys", "03")
@@ -678,8 +677,8 @@ def gui():
 
         def work():
             try:
-                _, launcher = install(dest, repo=DEFAULT_REPO, skip_deps=not venv_var.get(),
-                                      models=models_var.get(), shortcut=True,
+                _, launcher = install(dest, repo=DEFAULT_REPO, skip_deps=False,
+                                      models=True, shortcut=True,
                                       log=lambda m: root.after(0, log, m))
                 if keys:
                     save_keys(keys)
@@ -796,6 +795,9 @@ cursor:pointer;transition:background .25s}
 border-radius:99px;background:#fff;transition:transform .25s var(--ease)}
 .sw.on{background:var(--accent)}
 .sw.on::after{transform:translateX(20px)}
+.req{font:11px ui-monospace,monospace;letter-spacing:.08em;
+color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:5px 10px;
+white-space:nowrap}
 .field{width:100%;height:44px;min-width:0;border:1px solid var(--line);border-radius:12px;
 background:#f1f0ec;color:var(--ink);padding:0 14px;font:14px system-ui;outline:none}
 .field:focus{border-color:var(--line2)}
@@ -841,8 +843,8 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <p class="kicker">Шаг 02 · Папка</p><h1>Куда установить</h1>
 <div class="row"><input class="field" id="dir" value=""><button class="btn ghost small" onclick="pickDir()">Выбрать</button></div>
 <div class="card">
-<div class="opt"><div><b>Окружение и зависимости</b><small>venv, PyTorch CPU, библиотеки — один раз</small></div><div class="sw on" id="deps" onclick="this.classList.toggle('on')"></div></div>
-<div class="opt"><div><b>Веса моделей</b><small>9 компонентов, ~7 ГБ, только отсутствующие</small></div><div class="sw on" id="models" onclick="this.classList.toggle('on')"></div></div>
+<div class="opt"><div><b>Окружение и зависимости</b><small>venv, PyTorch CPU, библиотеки — один раз</small></div><span class="req">обязательно</span></div>
+<div class="opt"><div><b>Веса моделей</b><small>9 компонентов, ~7 ГБ, только отсутствующие</small></div><span class="req">обязательно</span></div>
 </div></section>
 <section class="panel" id="p2"><span class="num">03</span>
 <div class="peek"><span class="peek-s">Шаг 03</span><div><div class="peek-t">Ключи</div><div class="peek-d">Сервисы карт, погоды и растений — по желанию.</div></div></div>
@@ -901,8 +903,7 @@ headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:dirEl.value
 const j=await r.json();if(j.path){dirEl.value=j.path;localStorage.setItem('grasint_dir',j.path)}}
 async function start(){started=true;running=true;done=false;layout();
 const body={dir:document.getElementById('dir').value,
-deps:document.getElementById('deps').classList.contains('on'),
-models:document.getElementById('models').classList.contains('on'),
+deps:true, models:true,
 keys:{}};KEYS.forEach(([id])=>{const v=document.getElementById(id).value.trim();if(v)body.keys[id]=v});
 localStorage.setItem('grasint_dir',body.dir);
 await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1010,10 +1011,32 @@ def run_web():
     import webbrowser
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+    from urllib.parse import urlsplit
+
     st = _WebState()
     home = str(Path.home() / "GRASINT")
 
+    def host_only(value: str) -> str:
+        value = (value or "").strip().lower()
+        if value.startswith("["):
+            return value[1:].split("]", 1)[0]
+        return value.rsplit(":", 1)[0] if value.count(":") == 1 else value
+
+    local_names = ("127.0.0.1", "localhost", "::1")
+
     class H(BaseHTTPRequestHandler):
+        def _local(self) -> bool:
+            """Только этот компьютер: loopback-адрес и локальный Host/Origin."""
+            peer = (self.client_address or ("",))[0]
+            if peer not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+                return False
+            if host_only(self.headers.get("Host", "")) not in local_names:
+                return False
+            origin = self.headers.get("Origin") or ""
+            if origin and host_only(urlsplit(origin).netloc) not in local_names:
+                return False
+            return True
+
         def _json(self, obj, code=200):
             data = _json.dumps(obj, ensure_ascii=False).encode()
             self.send_response(code)
@@ -1023,6 +1046,8 @@ def run_web():
             self.wfile.write(data)
 
         def do_GET(self):
+            if not self._local():
+                return self._json({"error": "forbidden"}, 403)
             if self.path in ("/", "/index.html"):
                 data = WEB_HTML.encode()
                 self.send_response(200)
@@ -1039,6 +1064,8 @@ def run_web():
                 self._json({"error": "not found"}, 404)
 
         def do_POST(self):
+            if not self._local():
+                return self._json({"error": "forbidden"}, 403)
             n = int(self.headers.get("Content-Length") or 0)
             try:
                 body = _json.loads(self.rfile.read(n).decode() or "{}")
@@ -1056,8 +1083,7 @@ def run_web():
                 dest = str(p)
                 remember_install_dir(p)
                 keys = body.get("keys") or {}
-                deps = bool(body.get("deps", True))
-                models = bool(body.get("models", True))
+                deps = models = True  # в веб-мастере это обязательные шаги
                 if st.running:
                     return self._json({"ok": False, "error": "уже идёт"})
                 st.running = True; st.done = False; st.log.clear(); st.progress = 2.0
