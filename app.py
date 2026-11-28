@@ -80,7 +80,7 @@ DEFAULT_CFG = {
     "tz_card": True, "thermal_on": True, "thermal_limit": 90,
     "match_model": "auto", "match_place": 15,
     "plantnet_key": "", "opensky_user": "", "opensky_pass": "",
-    "ais_provider": "aisstream", "aisstream_key": "",
+    "ais_provider": "aisstream", "aisstream_key": "", "ais_radius_km": 20,
     # обновления с GitHub Releases
     "update_repo": "",
 }

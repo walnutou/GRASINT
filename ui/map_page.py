@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 import customtkinter as ctk
 
-from core import city_search, convo, mapillary, ocr as ocr_mod, osm, regions, sun_scan, weather, webcams
+from core import city_search, convo, mapillary, ocr as ocr_mod, osm, regions, ships, sun_scan, weather, webcams
 from PIL import Image, ImageOps
 
 from core.paths import CACHE_DIR
@@ -153,6 +153,27 @@ class MapPage(T.Page):
         self.cam_list = ctk.CTkFrame(self.mp_card, fg_color="transparent", height=0)
         self.cam_list.pack(fill="x", padx=18, pady=(4, 14))
         self._cam_imgs = []
+
+        # ---- суда рядом (AIS) ----
+        sh = T.card(b)
+        sh.pack(fill="x", padx=PAD, pady=(0, 12))
+        T.label(sh, "Суда рядом (AIS)", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
+        T.muted(sh, "Слушает AIS 12 секунд вокруг точки. Помогает подтвердить порт или берег.",
+                11, wraplength=780).pack(anchor="w", padx=18, pady=(0, 6))
+        shr = ctk.CTkFrame(sh, fg_color="transparent")
+        shr.pack(fill="x", padx=18)
+        self.ships_rl = T.muted(shr, "Радиус: 20 км", 11)
+        self.ships_rl.pack(side="left", padx=(0, 8))
+        self.ships_r = T.slider(shr, 3, 100, 97, lambda v: self.ships_rl.configure(
+            text=f"Радиус: {int(v)} км"), 220)
+        self.ships_r.set(int(self.app.cfg.get("ais_radius_km", 20)))
+        self.ships_r.pack(side="left", padx=(0, 12))
+        self.ships_btn = T.button(shr, "Найти суда", self._run_ships, "primary", width=140)
+        self.ships_btn.pack(side="left")
+        self.ships_status = T.muted(sh, "", 11, wraplength=780)
+        self.ships_status.pack(anchor="w", padx=18, pady=(4, 2))
+        self.ships_list = ctk.CTkFrame(sh, fg_color="transparent")
+        self.ships_list.pack(fill="x", padx=18, pady=(2, 14))
 
         # ---- Сравнить с найденными фото (ручной режим) ----
         self.ws_card = T.card(b)
@@ -560,6 +581,64 @@ class MapPage(T.Page):
         photo, at = self._block_args(self.mp_pick)
         self.app.run_webcams(r, prog, done, at=(at + (self.name.get().strip(),)) if (photo and at) else None,
                              photo=photo)
+
+    def _run_ships(self):
+        key = str(self.app.cfg.get("aisstream_key") or "").strip()
+        if not key:
+            self.ships_status.configure(text="Нет ключа AISStream (Настройки → Ключи API)",
+                                        text_color=C["bad"])
+            return
+        lat, lon = self._block_center()
+        if lat is None:
+            self.ships_status.configure(text="Нужна точка: подтвердите координаты", text_color=C["bad"])
+            return
+        radius = int(self.ships_r.get())
+        self.app.cfg["ais_radius_km"] = radius
+        self.ships_btn.configure(state="disabled")
+        self.ships_status.configure(text="Слушаю AIS 12 секунд…", text_color=C["mute"])
+
+        def work():
+            try:
+                r = ships.collect(lat, lon, radius_km=radius, seconds=12, key=key,
+                                  progress=lambda m, f=None: self.app.events.put(
+                                      ("call", lambda m=m: self.ships_status.configure(text=str(m)[:120]))))
+                self.app.events.put(("call", lambda r=r: self._ships_done(r, None)))
+            except Exception as e:  # noqa: BLE001
+                self.app.events.put(("call", lambda e=e: self._ships_done(None, str(e))))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _block_center(self):
+        try:
+            la, lo = self._point()
+            return float(la), float(lo)
+        except Exception:  # noqa: BLE001
+            pt = ((self.app.sess or {}).get("point") or {})
+            if pt.get("lat") is not None:
+                return float(pt["lat"]), float(pt["lon"])
+            return None, None
+
+    def _ships_done(self, r, err):
+        self.ships_btn.configure(state="normal")
+        for w in self.ships_list.winfo_children():
+            w.destroy()
+        if err:
+            self.ships_status.configure(text="Ошибка: " + err[:160], text_color=C["bad"])
+            return
+        items = (r or {}).get("items") or []
+        self.ships_status.configure(text=(r or {}).get("summary") or "", text_color=C["mute"])
+        for it in items[:20]:
+            row = ctk.CTkFrame(self.ships_list, fg_color=C["card2"], corner_radius=8)
+            row.pack(fill="x", pady=2)
+            row.grid_columnconfigure(0, weight=1)
+            name = it.get("name") or it.get("mmsi")
+            tail = " · ".join(x for x in (
+                it.get("kind") or "", f"{it['dist_km']} км",
+                (f"{it['sog']} уз" if it.get("sog") is not None else ""),
+                (f"курс {int(it['cog'])}°" if it.get("cog") is not None else "")) if x)
+            T.label(row, name, 13, weight="bold").grid(row=0, column=0, sticky="w", padx=12, pady=(5, 0))
+            T.muted(row, tail, 11).grid(row=1, column=0, sticky="w", padx=12, pady=(0, 3))
+            T.muted(row, f"{it['lat']:.5f}, {it['lon']:.5f}", 10).grid(row=0, column=1, rowspan=2, padx=10)
 
     def _render_cams(self, st):
         wc = (st or {}).get("webcams")
