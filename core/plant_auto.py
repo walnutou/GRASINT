@@ -69,15 +69,8 @@ def ensure_deps(say=None):
             tv = _ver("transformers")
             if tv is None or tv < (4, 56):
                 say("Обновляю пакет transformers (нужен для SAM 2, один раз)…", 0.02)
-                err = ""
-                for extra in ([], ["--break-system-packages"]):
-                    r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
-                                        "-U", "transformers>=4.56"] + extra, capture_output=True, text=True, timeout=1500)
-                    if r.returncode == 0:
-                        break
-                    err = ((r.stderr or r.stdout or "").strip().splitlines() or ["ошибка pip"])[-1][:160]
-                    if "externally-managed" not in (r.stderr or "").lower():
-                        break
+                from . import pip_install
+                ok, err = pip_install.install("transformers>=4.56")
                 importlib.invalidate_caches()
                 tv = _ver("transformers")
                 if tv is None or tv < (4, 56):

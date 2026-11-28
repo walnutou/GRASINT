@@ -167,19 +167,8 @@ def ensure_deps(say=None):
         if available():
             return True, ""
         say("Устанавливаю пакет open_clip_torch (один раз, несколько минут)…", 0.01)
-        base = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "open_clip_torch"]
-        err = ""
-        for extra in ([], ["--break-system-packages"]):
-            try:
-                r = subprocess.run(base + extra, capture_output=True, text=True, timeout=1500)
-            except Exception as e:  # noqa: BLE001
-                err = str(e)[:200]
-                break
-            if r.returncode == 0:
-                break
-            err = ((r.stderr or r.stdout or "").strip().splitlines() or ["pip завершился с ошибкой"])[-1][:200]
-            if "externally-managed" not in (r.stderr or "").lower():
-                break
+        from . import pip_install
+        ok, err = pip_install.install("open_clip_torch")
         importlib.invalidate_caches()
         if available():
             log.info("open_clip_torch установлен")
@@ -232,9 +221,11 @@ def load(device="cpu", threads=0, model_dir=None, say=None):
             say("GeoRSCLIP: собираю модель (нужна базовая CLIP ViT-B/32, первый раз скачивается)…", 0.6)
             model, _, prep = open_clip.create_model_and_transforms("ViT-B-32", pretrained="openai")
             try:
-                ck = torch.load(path, map_location="cpu")
-            except Exception:  # noqa: BLE001  (старый формат чекпойнта — не только веса)
-                ck = torch.load(path, map_location="cpu", weights_only=False)
+                ck = torch.load(path, map_location="cpu", weights_only=True)
+            except Exception as e:  # noqa: BLE001
+                raise RuntimeError(
+                    "GeoRSCLIP: чекпойнт не загрузился в безопасном режиме (weights_only); "
+                    "небезопасную загрузку pickle отключили.") from e
             if isinstance(ck, dict) and "state_dict" in ck:
                 ck = ck["state_dict"]
             ck = {(k[7:] if k.startswith("module.") else k): v for k, v in ck.items()}

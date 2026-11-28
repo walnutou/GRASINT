@@ -127,6 +127,8 @@ Without keys the corresponding checks are skipped; the rest of the app works.
 ## Privacy
 
 - Photos and EXIF are processed on your computer.
+- If you enable PlantNet, only the plant crop is sent — re-encoded without
+  EXIF/GPS. OCR.space receives a re-encoded JPEG without metadata.
 - There are no accounts, no telemetry, no device identifiers, and no data sent
   to the developer.
 - History, logs and cache stay in the app folder and can be cleared in Settings.
@@ -146,7 +148,8 @@ paste image URLs line by line. Wikipedia lookups remain automatic (public API).
 
 Updates are published in **GitHub Releases**. Set `owner/repository` in
 Settings; the app checks the latest release, downloads the archive, verifies
-SHA-256 and installs it with a backup for rollback.
+SHA-256 and an Ed25519 signature (official releases), then installs it with a
+backup for rollback.
 
 ## Troubleshooting
 

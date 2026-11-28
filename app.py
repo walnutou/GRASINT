@@ -83,7 +83,7 @@ DEFAULT_CFG = {
     "plantnet_key": "", "opensky_user": "", "opensky_pass": "",
     "ais_provider": "aisstream", "aisstream_key": "", "ais_radius_km": 20,
     # обновления с GitHub Releases
-    "update_repo": "",
+    "update_repo": "walnutou/GRASINT",
 }
 MAX_FILES = 1
 # Все инструменты остаются в боковой панели, но сгруппированы.

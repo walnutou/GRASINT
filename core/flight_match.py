@@ -122,14 +122,13 @@ def opensky_trino(t0, t1, bounds, say=None, user="", password=""):
     try:
         from pyopensky.trino import Trino
     except ImportError:
-        import subprocess
-        import sys
+        from . import pip_install
         say("Ставлю пакет pyopensky (один раз)…", 0.02)
-        for extra in ([], ["--break-system-packages"]):
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "pyopensky"] + extra,
-                               capture_output=True, text=True, timeout=900)
-            if r.returncode == 0:
-                break
+        ok, err = pip_install.install("pyopensky", timeout=900)
+        if not ok:
+            raise RuntimeError(
+                f"Не удалось установить pyopensky: {err}. "
+                f"Установите вручную в .venv: {sys.executable} -m pip install pyopensky")
         import importlib
         importlib.invalidate_caches()
         from pyopensky.trino import Trino

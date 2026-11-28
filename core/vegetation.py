@@ -9,6 +9,7 @@
 
 Использование в pipeline: если в pre["plant"] указан id вида — region_codes сужают пул городов до ареала.
 """
+import io
 import json
 from pathlib import Path
 
@@ -82,10 +83,21 @@ def identify_by_photo(photo_path, api_key: str, timeout: int = 30):
         return None
     try:
         import requests
-        with open(photo_path, "rb") as f:
-            files = [("images", (Path(photo_path).name, f, "image/jpeg"))]
-            r = requests.post(PLANTNET, params={"api-key": api_key, "include-related-images": "false"},
-                              files=files, timeout=timeout)
+        from PIL import Image, ImageOps
+
+        # Re-encode before upload: PlantNet must not receive EXIF/GPS or other metadata.
+        with Image.open(photo_path) as im:
+            im = ImageOps.exif_transpose(im)
+            if im.mode not in ("RGB", "L"):
+                im = im.convert("RGB")
+            im.thumbnail((1600, 1600))
+            buf = io.BytesIO()
+            im.save(buf, "JPEG", quality=92)
+        buf.seek(0)
+        files = [("images", ("photo.jpg", buf, "image/jpeg"))]
+        r = requests.post(PLANTNET, params={"api-key": api_key, "include-related-images": "false"},
+                          files=files, timeout=timeout)
+        buf.close()
         if r.status_code == 401:
             log.warning("PlantNet: неверный ключ")
             return None
@@ -112,4 +124,3 @@ def match_local(scientific_name: str) -> dict:
         if latin and (latin in s or s.startswith(latin.split()[0])):
             return {"id": p["id"], "name": p["name"], "regions": list(p.get("regions") or [])}
     return None
-

@@ -37,15 +37,8 @@ def ensure_deps(say):
         if _have():
             return
         say("Устанавливаю пакет transformers (один раз)…", 0.02)
-        err = ""
-        for extra in ([], ["--break-system-packages"]):
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "transformers"] + extra,
-                               capture_output=True, text=True, timeout=1500)
-            if r.returncode == 0:
-                break
-            err = ((r.stderr or r.stdout or "").strip().splitlines() or ["ошибка pip"])[-1][:200]
-            if "externally-managed" not in (r.stderr or "").lower():
-                break
+        from . import pip_install
+        ok, err = pip_install.install("transformers")
         import importlib
         importlib.invalidate_caches()
         if not _have():

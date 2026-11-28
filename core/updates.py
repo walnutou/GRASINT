@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import shutil
@@ -22,6 +23,20 @@ from .logbus import get as _log
 from .version import __version__
 
 log = _log("updates")
+
+OFFICIAL_REPO = "walnutou/GRASINT"
+PUBKEY_B64 = "byrveAymFz8EAaAOlAzBVRKZMueFNH9D6G2WO55ci4c="
+
+
+def _verify_signature(data: bytes, sig: bytes) -> None:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+    key = Ed25519PublicKey.from_public_bytes(base64.b64decode(PUBKEY_B64))
+    try:
+        key.verify(sig, data)
+    except InvalidSignature as e:
+        raise ValueError("подпись обновления не совпала") from e
 
 
 def _api(cfg: dict) -> str:
@@ -64,6 +79,14 @@ def check(cfg: dict) -> dict | None:
     if asset is None:
         return None
     digest = str(asset.get("digest") or "")
+    if not digest.lower().startswith("sha256:"):
+        raise RuntimeError("В релизе нет SHA-256 — обновление отклонено")
+    name = str(asset.get("name") or "")
+    repo = str((cfg or {}).get("update_repo") or "").strip().strip("/")
+    official = repo == OFFICIAL_REPO
+    sig_asset = next((a for a in assets if str(a.get("name", "")) == name + ".sig"), None)
+    if official and sig_asset is None:
+        raise RuntimeError("В официальном релизе нет подписи — обновление отклонено")
     return {
         "version": tag,
         "title": doc.get("name") or f"GRASINT {tag}",
@@ -72,7 +95,9 @@ def check(cfg: dict) -> dict | None:
         "size": int(asset.get("size") or 0),
         "sha256": digest.split(":", 1)[1] if digest.startswith("sha256:") else "",
         "url": asset.get("browser_download_url") or "",
-        "file": asset.get("name") or "",
+        "file": name,
+        "sig_url": (sig_asset or {}).get("browser_download_url") or "",
+        "require_sig": official,
     }
 
 
@@ -122,8 +147,17 @@ def download(body: dict, cfg: dict, progress=None, base_dir=None) -> Path:
         if body.get("size") and len(data) != int(body["size"]):
             raise ValueError("размер обновления не совпал")
         want = str(body.get("sha256") or "")
-        if want and hashlib.sha256(data).hexdigest() != want:
+        if not want:
+            raise ValueError("обновление без SHA-256 отклонено")
+        if hashlib.sha256(data).hexdigest() != want:
             raise ValueError("SHA-256 обновления не совпал")
+        sig_url = str(body.get("sig_url") or "")
+        if sig_url.startswith(("http://", "https://")):
+            with urlopen(sig_url, timeout=20) as resp:  # noqa: S310
+                sig = resp.read(4096)
+            _verify_signature(data, sig)
+        elif body.get("require_sig"):
+            raise ValueError("обновление без подписи отклонено")
     except Exception:
         tmp.unlink(missing_ok=True)
         raise

@@ -1,4 +1,4 @@
-"""Сетевой журнал: запоминает все исходящие запросы приложения для вкладки «Логи»."""
+"""Network logger: records outgoing requests for the Logs tab. It does not block anything."""
 import time
 
 import requests

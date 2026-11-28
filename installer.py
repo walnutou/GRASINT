@@ -148,11 +148,13 @@ def fetch_release(repo: str, log, api: str = DEFAULT_API):
     log(f"Скачиваю {asset['name']} ({int(asset.get('size') or 0) // 1048576} МБ)…")
     _download(asset["browser_download_url"], zip_path, log)
     digest = str(asset.get("digest") or "")
-    if digest.lower().startswith("sha256:"):
-        got = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-        if got != digest.split(":", 1)[1].lower():
-            shutil.rmtree(tmp, ignore_errors=True)
-            raise SystemExit("SHA-256 архива не совпал")
+    if not digest.lower().startswith("sha256:"):
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise SystemExit("В релизе нет SHA-256 — установка отклонена")
+    got = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    if got != digest.split(":", 1)[1].lower():
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise SystemExit("SHA-256 архива не совпал")
     root = tmp / "app"
     root.mkdir()
     with zipfile.ZipFile(zip_path) as z:

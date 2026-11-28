@@ -69,7 +69,7 @@ def load(path=None):
             try:
                 import torch
 
-                payload = torch.load(p, map_location="cpu", weights_only=False)
+                payload = torch.load(p, map_location="cpu", weights_only=True)
                 _state["head"] = TempHead(payload)
                 return _state["head"]
             except Exception:  # noqa: BLE001
