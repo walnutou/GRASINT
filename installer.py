@@ -739,7 +739,7 @@ WEB_HTML = r"""<!doctype html>
 --slide:cubic-bezier(.45,0,.1,1);--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);
+body{margin:0;background:radial-gradient(1100px 650px at 85% -10%,#f8f7f1,var(--bg));color:var(--ink);
 font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 display:flex;flex-direction:column;overflow:hidden;padding-bottom:86px}
 .top{display:flex;align-items:center;justify-content:space-between;
@@ -757,28 +757,30 @@ white-space:nowrap;transition:max-width .6s var(--ease),background .4s,color .4s
 .pill.now{max-width:190px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pill.now .t{opacity:1;transition-delay:.25s}
 .viewport{flex:1;display:flex;align-items:center;overflow:hidden;padding:18px 0}
-.track{display:flex;align-items:center;gap:26px;width:max-content;
-transition:transform .9s var(--slide);will-change:transform}
-.panel{position:relative;flex:none;width:120px;min-height:min(460px,58vh);
-padding:20px 14px;background:var(--panel);border:1px solid var(--line);
-border-radius:18px;display:grid;align-content:start;gap:18px;box-shadow:0 18px 40px rgba(30,32,24,.07);
+.track{display:flex;align-items:center;justify-content:center;width:100%}
+.panel{position:relative;display:none;flex:none;width:min(740px,88vw);min-height:min(520px,62vh);
+padding:40px 40px 34px;background:var(--panel);border:1px solid var(--line);
+border-radius:18px;align-content:start;gap:18px;box-shadow:0 18px 40px rgba(30,32,24,.07);
 transform:scale(.92);opacity:.45;pointer-events:none;
-transition:width .9s var(--slide),transform .9s var(--slide),opacity .5s;overflow:hidden}
-.panel.cur{width:min(560px,72vw);padding:40px 40px 34px;transform:none;opacity:1;pointer-events:auto}
+transition:transform .9s var(--slide),opacity .5s;overflow:hidden}
+.panel.cur{display:grid;transform:none;opacity:1;pointer-events:auto;animation:panelIn .55s var(--ease)}
 .panel.cur::before{content:"";position:absolute;left:0;top:26px;bottom:26px;width:3px;border-radius:9px;background:var(--accent)}
-.num{position:absolute;right:22px;top:20px;font:12px ui-monospace,monospace;
-letter-spacing:.14em;color:var(--muted);opacity:.8;pointer-events:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px}
+.num{position:absolute;right:-8px;top:-18px;font-size:150px;font-weight:700;
+letter-spacing:-.06em;line-height:1;color:transparent;
+-webkit-text-stroke:1px var(--line2);opacity:.55;pointer-events:none}
 .peek{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr;
-padding:22px 12px;opacity:0;visibility:hidden;transition:opacity .4s .2s,visibility 0s .2s}
-.panel:not(.cur) .peek{opacity:1;visibility:visible;padding:22px 12px}
+padding:40px;opacity:0;visibility:hidden;transition:opacity .4s .2s,visibility 0s .2s}
+.panel:not(.cur) .peek{opacity:0;visibility:hidden}
 .peek-s{font:11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.peek-t{align-self:center;font-size:17px;font-weight:500;letter-spacing:.02em;line-height:1.2;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);opacity:.8;overflow-wrap:anywhere}
+.peek-t{align-self:center;font-size:52px;font-weight:300;letter-spacing:-.05em;line-height:1;
+background:linear-gradient(90deg,var(--ink),rgba(27,28,24,.18));
+-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
 .panel:not(.cur)>:not(.peek):not(.num){opacity:0;visibility:hidden}
 .kicker{font:11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;
 color:var(--accent);margin:0}
-h1{margin:0;font-size:44px;line-height:1;font-weight:300;letter-spacing:-.045em}
-.lead{margin:0;color:var(--muted);font-size:15px}
-.card{border:1px solid var(--line);border-radius:18px;padding:18px}
+h1{margin:0;font-size:52px;line-height:1;font-weight:300;letter-spacing:-.045em}
+.lead{margin:0;color:var(--muted);font-size:17px}
+.card{border:1px solid var(--line);border-radius:18px;padding:22px;font-size:15px}
 .opt{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:10px 0}
 .opt+.opt{border-top:1px solid var(--line)}
 .opt b{font-weight:500}
@@ -811,6 +813,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 .bar{height:3px;background:var(--line);border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s var(--ease)}
 [hidden]{display:none!important}
+@keyframes panelIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 </style></head><body>
 <div class="top"><div class="brand"><span class="dot"></span>GRASINT <em>установка</em></div>
 <div class="pager" id="pager"></div></div>
@@ -862,12 +865,7 @@ const keys=document.getElementById('keys');
 KEYS.forEach(([id,label])=>{const d=document.createElement('div');
 d.innerHTML='<label>'+label+'</label><input class="field" id="'+id+'">';keys.appendChild(d)});
 document.getElementById('dir').value=localStorage.getItem('grasint_dir')||'';
-function layout(){const vw=document.querySelector('.viewport').clientWidth;
-const gap=26, kids=[...track.children];
-let offset=0;
-for(let i=0;i<step;i++) offset-=kids[i].getBoundingClientRect().width+gap;
-const cw=kids[step].getBoundingClientRect().width;
-const x=offset+(vw-cw)/2; track.style.transform='translateX('+x+'px)';
+function layout(){const kids=[...track.children];
 [...track.children].forEach((p,i)=>p.classList.toggle('cur',i===step));
 [...pager.children].forEach((p,i)=>{p.classList.toggle('cur',false);
 p.classList.toggle('now',i===step);p.classList.toggle('done',i<step)});
