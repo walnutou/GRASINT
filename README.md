@@ -1,5 +1,7 @@
 # GRASINT
 
+<p align="center"><img src="linux/docs/emblem.png" alt="GRASINT" width="640"></p>
+
 [Русская версия](README.ru.md) · **English**
 
 **GRASINT** is a desktop app that helps determine **where a photo was taken**. It collects independent clues and cross-checks them: EXIF/GPS, GeoCLIP and other local models, OpenStreetMap, SunCalc and shadows, signs (OCR), weather, terrain, roads, and plants. The result is several candidate locations with arguments for and against.

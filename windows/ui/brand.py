@@ -39,3 +39,9 @@ def apply_icon(win):
         win.iconphoto(True, win._grasint_icon)
     except Exception:  # noqa: BLE001
         pass
+    # Windows: .ico содержит размеры 16–256 px, поэтому в панели задач
+    # и в Alt+Tab значок остаётся резким, а не мыльным из одного PNG.
+    try:
+        win.iconbitmap(str(ASSETS / "grasint.ico"))
+    except Exception:  # noqa: BLE001
+        pass

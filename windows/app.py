@@ -798,18 +798,43 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             return
         try:
             _c = sf._parent_canvas
-            _box = _c.bbox("all")
-            if _box and (_box[3] - _box[1]) <= _c.winfo_height() + 2:
-                _c.yview_moveto(0)
-                return "break"
+            # bbox("all") на каждом тике — пересчёт геометрии всего холста:
+            # на длинных страницах колесо начинает «дёргаться». Берём готовый
+            # scrollregion, он обновляется самим CTkScrollableFrame.
+            _sr = str(_c.cget("scrollregion") or "").split()
+            _vh = _c.winfo_height()
+            if len(_sr) == 4:
+                try:
+                    _ch = float(_sr[3]) - float(_sr[1])
+                except ValueError:
+                    _ch = 0.0
+                if _ch and _ch <= _vh + 2:
+                    _c.yview_moveto(0)
+                    return "break"
             _inc = int(float(_c.cget("yscrollincrement")) or 0)
-            _px = max(48, min(96, int(max(1, _c.winfo_height()) * 0.10)))
+            _px = max(48, min(96, int(max(1, _vh) * 0.10)))
             _units = max(1, _px // _inc) if _inc > 0 else 1
-            _c.yview_scroll(step * _units, "units")
-            _c.update_idletasks()
+            # Склеиваем тики колеса в один кадр: Tk успевает перерисовать
+            # страницу целиком, без прыжков между отдельными событиями.
+            self._wheel_pending = getattr(self, "_wheel_pending", 0) + step * _units
+            if getattr(self, "_wheel_job", None) is None:
+                self._wheel_canvas = _c
+                self._wheel_job = self.after(16, self._apply_wheel)
         except Exception:  # noqa: BLE001
             pass
         return "break"
+
+    def _apply_wheel(self):
+        self._wheel_job = None
+        cv = getattr(self, "_wheel_canvas", None)
+        delta = getattr(self, "_wheel_pending", 0)
+        self._wheel_pending = 0
+        if cv is None or not delta:
+            return
+        try:
+            cv.yview_scroll(int(delta), "units")
+        except Exception:  # noqa: BLE001
+            pass
 
     def show_examples(self):
         self.goto("settings")
@@ -1998,6 +2023,13 @@ def _lower_priority():
 
 if __name__ == "__main__":
     _lower_priority()
+    try:
+        # Один AppUserModelID на ярлык и процесс: Windows показывает значок
+        # GRASINT в панели задач, а не значок pythonw.exe.
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("walnutou.GRASINT")
+    except Exception:  # noqa: BLE001
+        pass
     try:
         _win = App()
         _win.update()
