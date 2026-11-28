@@ -57,8 +57,7 @@ class WeatherPage(T.Page):
         note = T.card(self.body)
         note.pack(fill="x", padx=PAD, pady=(0, 24))
         T.label(note, "Что важно знать", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 4))
-        T.muted(note, "Погода по фото приблизительна: диапазон и уверенность. "
-                      "EXIF уточняет температуру по Open-Meteo.",
+        T.muted(note, "Погода по фото приблизительна; EXIF уточняет температуру.",
                  12, wraplength=800).pack(anchor="w", padx=18, pady=(0, 14))
 
         self._show_empty()

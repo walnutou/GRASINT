@@ -115,7 +115,7 @@ class CityChip(ctk.CTkFrame):
         if st and (force or not self._focused()):   # пока человек печатает — его текст не затираем
             self.var.set(text)
         if not st:
-            self.src.configure(text="фото нет — впишите город и нажмите Enter: поиск пойдёт вокруг него", text_color=C["idle"])
+            self.src.configure(text="")
         elif src == "manual":
             self.src.configure(text="вы указали · поиск идёт здесь", text_color=C["accent"])
         elif src == "clip":
@@ -128,7 +128,7 @@ class CityChip(ctk.CTkFrame):
         self.cvar.set(gaz.countries.get(iso, "Авто") if (gaz is not None and iso) else "Авто")
         self.cbox.configure(text=self.cvar.get())
         self.csrc.configure(text="вы указали · города берутся только из неё" if iso else
-                            "авто: нейросеть выбирает страну сама", text_color=C["accent"] if iso else C["mute"])
+                            "")
         if st and src == "manual":
             if not self.reset_btn.winfo_manager():
                 self.reset_btn.pack(side="left", padx=(4, 0))

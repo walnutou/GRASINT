@@ -80,7 +80,7 @@ class InvestigationPage(T.Page):
         self.prog = T.progress(c, 520)
         self.prog.set(0)
         self.prog.pack(anchor="w", padx=18, pady=(4, 2))
-        self.status = T.muted(c, "Добавьте фото и нажмите «Анализировать все».", 12, wraplength=800)
+        self.status = T.muted(c, "", 12, wraplength=800)
         self.status.pack(anchor="w", padx=18, pady=(0, 14))
 
         c = T.card(self.body)

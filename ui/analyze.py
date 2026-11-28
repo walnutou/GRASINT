@@ -40,7 +40,7 @@ class AnalyzePage(T.Page):
         self.preview = ctk.CTkLabel(self.inner, text="", fg_color="transparent")
         self.drop_title = T.label(self.inner, "Перетащите изображение сюда", 18, weight="bold", anchor="center")
         self.drop_title.pack()
-        self.drop_hint = T.muted(self.inner, "или нажмите  ·  Ctrl+V — вставить",
+        self.drop_hint = T.muted(self.inner, "Ctrl+V — вставить",
                                  12, anchor="center", justify="center")
         self.drop_hint.pack(pady=(6, 0))
         self.drop_err = T.label(self.inner, "", 12, C["bad"], anchor="center", wraplength=620)
@@ -280,7 +280,7 @@ class AnalyzePage(T.Page):
         """Фото загружено: показываем его и ждём кнопку «Искать» — до этого можно задать область, город и другие условия."""
         self.show_preview(path)
         self.staged = path
-        self.drop_hint.configure(text="Задайте условия выше (по желанию) и нажмите «Искать»\n"
+        self.drop_hint.configure(text="Условия — по желанию.\n"
                                       "1 клик по фото — открыть на весь экран  ·  2 клика подряд — выбрать другое")
         self.go_row.pack(fill="x", padx=PAD, pady=(0, 12), after=self.drop)
 
@@ -525,7 +525,7 @@ class AnalyzePage(T.Page):
         self.hist_var.set("—")
         self.preview.pack_forget()
         self.drop_title.configure(text="Перетащите изображение сюда", font=T.font(18, "bold"))
-        self.drop_hint.configure(text="или нажмите, чтобы выбрать  ·  Ctrl+V — вставить из буфера\n"
+        self.drop_hint.configure(text="Ctrl+V — вставить из буфера\n"
                                       "Принимаются только изображения: JPG · PNG · WEBP · BMP · TIFF")
         # «Подсказки из переписки» (дата, пояс, температура, погода) здесь НЕ сбрасываем: их вводят до нажатия «Искать»,
         # и анализ этого же фото должен их учесть. Очищает их только кнопка «Сбросить».

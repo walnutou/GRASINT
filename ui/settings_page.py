@@ -99,7 +99,9 @@ class SettingsPage(T.Page):
         self._current_detail = None
 
         self.home_view = ctk.CTkFrame(self.body, fg_color="transparent")
-        self.detail_view = ctk.CTkFrame(self.body, fg_color="transparent")
+        self.detail_scroll = ctk.CTkScrollableFrame(
+            self, fg_color="transparent",
+            scrollbar_button_color=C["line"], scrollbar_button_hover_color=C["idle"])
 
         self.detail_bar = ctk.CTkFrame(self, fg_color=C["chrome"], height=52, corner_radius=0)
         self.detail_bar.pack_propagate(False)
@@ -116,7 +118,7 @@ class SettingsPage(T.Page):
             font=T.font(20), command=self._show_home)
         self.detail_close.pack(side="right", padx=10, pady=8)
 
-        b = self.detail_view
+        b = self.detail_scroll
 
         # =========================================================
         # 1. ПРОИЗВОДИТЕЛЬНОСТЬ
@@ -542,9 +544,9 @@ class SettingsPage(T.Page):
             return
         self._current_detail = key
         self.detail_title.configure(text=meta[0])
-        self.home_view.pack_forget()
-        self.detail_bar.pack(side="top", fill="x", before=self.sf._parent_frame)
-        self.detail_view.pack(fill="both", expand=True)
+        self.sf.pack_forget()
+        self.detail_bar.pack(side="top", fill="x")
+        self.detail_scroll.pack(fill="both", expand=True)
         for _k, c in self._section_cards.items():
             c.pack_forget()
             try:
@@ -564,15 +566,17 @@ class SettingsPage(T.Page):
     def _show_home(self):
         self._current_detail = None
         self.detail_bar.pack_forget()
-        self.detail_view.pack_forget()
+        self.detail_scroll.pack_forget()
         self._build_home()
         self.home_view.pack(fill="both", expand=True)
+        self.sf.pack(fill="both", expand=True)
         self._scroll_top()
         self.after(60, self._scroll_top)
 
     def _scroll_top(self):
         try:
-            self.sf._parent_canvas.yview_moveto(0)
+            w = self.detail_scroll if self._current_detail else self.sf
+            w._parent_canvas.yview_moveto(0)
         except Exception:  # noqa: BLE001
             pass
 

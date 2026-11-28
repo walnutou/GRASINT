@@ -89,7 +89,7 @@ class MapPage(T.Page):
         T.label(mh, "Карта", 14, weight="bold").pack(side="left")
         self.map_btn = T.button(mh, "Показать карту", self._show_map, width=150)
         self.map_btn.pack(side="right")
-        self.map_note = T.muted(mc, "Клик — координаты. Красный — точка, синий — гипотеза, жёлтый — надпись, зелёный — фото.",
+        self.map_note = T.muted(mc, "Клик — координаты. Красный — точка, синий — гипотеза.",
                                 11, wraplength=780)
         self.map_note.pack(anchor="w", padx=18, pady=(0, 10))
         self.map_box = ctk.CTkFrame(mc, fg_color="transparent")

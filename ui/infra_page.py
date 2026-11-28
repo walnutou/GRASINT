@@ -157,7 +157,7 @@ class InfraPage(T.Page):
         self.prog = T.progress(c, 520)
         self.prog.set(0)
         self.prog.pack(anchor="w", padx=18, pady=(4, 2))
-        self.status = T.muted(c, "Введите точку и нажмите «Найти».", 12, wraplength=800)
+        self.status = T.muted(c, "", 12, wraplength=800)
         self.status.pack(anchor="w", padx=18, pady=(0, 14))
 
         self.results = ctk.CTkScrollableFrame(self.body, fg_color="transparent", height=420,

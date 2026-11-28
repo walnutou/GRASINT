@@ -53,7 +53,7 @@ class ExifPage(T.Page):
             ex = pe.get("data")
             name = pe.get("name")
         if not ex:
-            self.engine.configure(text="Нет данных — загрузите фото на вкладке «Анализ».")
+            self.engine.configure(text="Нет данных — загрузите фото на «Авто».")
             self._lines = []
             self._filter()
             return

@@ -42,7 +42,7 @@ class DescribePage(T.Page):
         T.label(oh, "Надписи на фото", 14, weight="bold").pack(side="left")
         self.ocr_btn = T.button(oh, "Распознать надписи", self._run_ocr, "ghost", width=190)
         self.ocr_btn.pack(side="right")
-        T.muted(oc, "Отдельный OCR: распознаёт текст, но не участвует в поиске зданий ниже.",
+        T.muted(oc, "OCR не участвует в поиске зданий.",
                 11, wraplength=780, justify="left").pack(anchor="w", padx=18, pady=(0, 2))
         self.ocr_info = T.muted(oc, "Надписи ещё не распознавались.", 12, wraplength=780, justify="left")
         self.ocr_info.pack(anchor="w", padx=18, pady=(4, 12))
@@ -178,7 +178,7 @@ class DescribePage(T.Page):
                 text=("Строго: показываются только дома, где совпали ВСЕ отмеченные признаки. "
                       "Список короче, но если хотя бы один признак указан неверно — не найдётся ничего.")
                 if self.strict.get() else
-                "Обычный: дом проходит, если совпало хотя бы что-то. Список шире, но в нём есть лишнее.")
+                "Совпадение хотя бы по одному признаку.")
 
         ctk.CTkCheckBox(c, text="Только полные совпадения (жёстко)", variable=self.strict,
                         command=_toggle_strict, font=T.font(13), text_color=C["text"],
@@ -440,7 +440,7 @@ class DescribePage(T.Page):
     def _start(self, compare=False):
         pt = self._point()
         if not pt:
-            self.status.configure(text="Сначала получите точку (вкладка «Анализ» или «Карта»).", text_color=C["bad"])
+            self.status.configure(text="Сначала получите точку.", text_color=C["bad"])
             return
         if self._job:
             return
@@ -448,7 +448,7 @@ class DescribePage(T.Page):
         if compare:
             places = ((self.app.sess or {}).get("clip") or {}).get("places", [])[:int(self.app.cfg.get("compare_n", 5))]
             if len(places) < 2:
-                self.status.configure(text="Для сравнения нужны хотя бы две гипотезы нейросети (вкладка «Анализ»).",
+                self.status.configure(text="Для сравнения нужны хотя бы две гипотезы нейросети (вкладка «Авто»).",
                                       text_color=C["bad"])
                 return
         form = self._read_form()
