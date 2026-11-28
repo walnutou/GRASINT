@@ -142,19 +142,21 @@ class SettingsPage(T.Page):
                                    "Акцентная палитра. Меняется после перезапуска GRASINT.",
                                    default_open=True)
         row = ctk.CTkFrame(body, fg_color="transparent")
-        row.pack(anchor="w", padx=18, pady=(0, 6))
-        for key, label, color in (
+        row.pack(fill="x", padx=18, pady=(0, 6))
+        for c in range(3):
+            row.grid_columnconfigure(c, weight=1, uniform="accent")
+        for i, (key, label, color) in enumerate((
                 ("olive", "Олива", "#9DB07A"),
                 ("steel", "Сталь", "#7FA3B8"),
                 ("amber", "Янтарь", "#C9A45C"),
                 ("copper", "Медь", "#C08A6A"),
-                ("mono", "Графит", "#C9D1D9")):
+                ("mono", "Графит", "#C9D1D9"))):
             b_ = ctk.CTkButton(row, text=label, command=lambda k=key: self._set_accent(k),
-                               width=104, height=36, corner_radius=3,
+                               width=80, height=36, corner_radius=3,
                                fg_color=C["surface2"], hover_color=C["surface3"],
                                text_color=C["text"], border_width=1, border_color=color,
                                font=T.font(12))
-            b_.pack(side="left", padx=(0, 8))
+            b_.grid(row=i // 3, column=i % 3, sticky="ew", padx=(0, 8), pady=3)
         self._accent_note = T.muted(body, "", 11, wraplength=760)
         self._accent_note.pack(anchor="w", padx=18, pady=(0, 10))
 
@@ -550,7 +552,18 @@ class SettingsPage(T.Page):
         if not card._body.winfo_manager():
             card._body.pack(fill="x", pady=(0, 14))
         self._scroll_top()
-        self.after(60, self._scroll_top)
+        self.after(60, self._refresh_detail_scroll)
+
+    def _refresh_detail_scroll(self):
+        self._scroll_top()
+        try:
+            dc = self.detail_scroll
+            dc._parent_canvas.update_idletasks()
+            box = dc._parent_canvas.bbox("all")
+            if box:
+                dc._parent_canvas.configure(scrollregion=box)
+        except Exception:  # noqa: BLE001
+            pass
 
     def _show_home(self):
         self._current_detail = None

@@ -250,8 +250,7 @@ class Page(ctk.CTkFrame):
             box = cv.bbox("all")
             if box:
                 cv.configure(scrollregion=box)
-                fits = (box[3] - box[1]) <= cv.winfo_height() + 2
-                if fits:
+                if (box[3] - box[1]) <= cv.winfo_height() + 2:
                     cv.yview_moveto(0)
         except Exception:  # noqa: BLE001
             pass
