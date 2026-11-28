@@ -444,14 +444,48 @@ def analyze(paths, cfg, get_locator, gaz_fn=None, opts: AutoOptions | None = Non
         if not places:
             notes.append("Нет кандидатов: укажите страну/город или загрузите больше фото")
 
+    # ---- GPS из фото: сильнее любой гипотезы ------------------------------
+    for st in states:
+        gps = (st.get("exif") or {}).get("gps") or {}
+        if gps.get("lat") is None or gps.get("lon") is None:
+            continue
+        lat, lon = float(gps["lat"]), float(gps["lon"])
+        match = next((p for p in places
+                      if p.get("lat") is not None
+                      and abs(float(p["lat"]) - lat) < 0.05
+                      and abs(float(p["lon"]) - lon) < 0.05), None)
+        if match is not None:
+            match["gps_boost"] = 200.0
+            match["source"] = "photo-gps"
+            notes.append(f"GPS из фото: {lat:.5f}, {lon:.5f}")
+            continue
+        gplace = {"lat": lat, "lon": lon, "p": 1.0, "city": "", "iso": "", "admin1": "",
+                  "source": "photo-gps", "gps_boost": 200.0,
+                  "label": f"GPS из фото {st.get('name') or ''}".strip()}
+        if gaz:
+            try:
+                near = gaz.nearest(lat, lon)
+                gplace.update(city=near.get("name", ""), iso=near.get("iso", ""),
+                              admin1=near.get("admin1", ""), tz=near.get("tz", ""))
+            except Exception:  # noqa: BLE001
+                pass
+        places.insert(0, gplace)
+        notes.append(f"GPS из фото: {lat:.5f}, {lon:.5f}")
+
     # ---- GPS из видео: сильнее любой гипотезы ------------------------------
     for v in videos:
         gps = v.get("gps") or {}
         if gps.get("lat") is None or gps.get("lon") is None:
             continue
         lat, lon = float(gps["lat"]), float(gps["lon"])
-        if any(abs(float(p["lat"]) - lat) < 0.05 and abs(float(p["lon"]) - lon) < 0.05
-               for p in places if p.get("lat") is not None):
+        match = next((p for p in places
+                      if p.get("lat") is not None
+                      and abs(float(p["lat"]) - lat) < 0.05
+                      and abs(float(p["lon"]) - lon) < 0.05), None)
+        if match is not None:
+            match["gps_boost"] = 200.0
+            match["source"] = "video-gps"
+            notes.append(f"GPS из видео: {lat:.5f}, {lon:.5f}")
             continue
         gplace = {"lat": lat, "lon": lon, "p": 1.0, "city": "", "iso": "", "admin1": "",
                   "source": "video-gps", "gps_boost": 200.0,
@@ -713,7 +747,7 @@ def analyze(paths, cfg, get_locator, gaz_fn=None, opts: AutoOptions | None = Non
                 radius = int(cmap.get("mapillary_radius") or 300)
                 limit = int(cmap.get("mapillary_limit") or 40)
                 items = street_search.find_similar(
-                    mp_token, lat, lon, radius, limit, get_locator, photo, cfg=cfg,
+                    mp_token, lat, lon, radius, limit, get_locator(), photo, cfg=cfg,
                     on_progress=lambda m, f=None: _say(
                         progress, "8/9 " + str(m), 0.80 + 0.04 * float(f or 0)))
                 deep["mapillary"] = {
@@ -747,7 +781,7 @@ def analyze(paths, cfg, get_locator, gaz_fn=None, opts: AutoOptions | None = Non
                 str((cfg or {}).get("windy_key") or "").strip(),
                 str((cfg or {}).get("overpass_url")
                     or "https://overpass-api.de/api/interpreter"),
-                get_locator, street,
+                get_locator(), street,
                 on_progress=lambda m, f=None: _say(
                     progress, "8/9 " + str(m), 0.86 + 0.03 * float(f or 0)),
                 commons=bool((cfg or {}).get("cam_commons", True)))
