@@ -3,7 +3,8 @@
 [Русская версия](README.ru.md) · **English**
 
 **GRASINT** is a program that helps determine the place where a **photo was taken**. It collects independent clues in the image and cross-checks them against each other: EXIF, GPS, the map, the sun and shadows, signs, weather, terrain, roads, and plants. The output is several candidate versions with arguments **for and against**. 
-[GRASINT main window](docs/screenshots/auto.png)
+
+![Главное окно GRASINT](docs/screenshots/auto.png)
 
 > The interface is available in English (default) and Russian. Switch it in
 > **Settings → Language**; restart the app to apply.
