@@ -134,6 +134,14 @@ Without keys the corresponding checks are skipped; the rest of the app works.
 
 The full text is in the app: **Settings → Data and privacy → Privacy Policy**.
 
+### Automated search (opt-in)
+
+Automated requests to Google Lens/Google Images, Yandex and DuckDuckGo are
+**disabled by default**: they violate those services' terms of use. The app
+still supports manual mode (open Lens yourself and save/paste the results)
+and Wikipedia. To enable automation anyway, set `GRASINT_ALLOW_SCRAPING=1` —
+at your own risk and subject to the services' terms.
+
 ## Updates
 
 Updates are published in **GitHub Releases**. Set `owner/repository` in

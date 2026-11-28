@@ -2042,7 +2042,7 @@ def _reverse_addresses(cands, say, limit=8):
 
 # ---------------------------------------------------------------- несколько источников
 ALL_ENGINES = (("google", "yandex", "duckduckgo", "wikipedia")
-               if features.allow_scraping() else ("duckduckgo", "wikipedia"))
+               if features.allow_scraping() else ("wikipedia",))
 
 
 def _cand_sort_key(x):

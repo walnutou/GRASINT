@@ -1,16 +1,19 @@
-"""Флаги сборки.
+"""Build flags.
 
-По умолчанию все функции включены. Для коммерческой/публичной сборки
-можно включить строгий режим:
+AGPL and non-commercial components are enabled for personal use; the strict
+mode disables them:
 
     GRASINT_COMMERCIAL=1 ./launcher
 
-Тогда отключаются AGPL/non-commercial компоненты и автоматический
-скрапинг. Отдельные функции можно вернуть точечно:
+Automatic scraping of Google/Yandex/DuckDuckGo is OFF by default because it
+violates their terms of service. Enable it explicitly, at your own risk:
+
+    GRASINT_ALLOW_SCRAPING=1
+
+Other toggles:
 
     GRASINT_ALLOW_AGPL=1
     GRASINT_ALLOW_NONCOMMERCIAL=1
-    GRASINT_ALLOW_SCRAPING=1
     GRASINT_ALLOW_ESRI=1
 """
 from __future__ import annotations
@@ -37,7 +40,8 @@ def allow_noncommercial() -> bool:
 
 
 def allow_scraping() -> bool:
-    return (not COMMERCIAL) or _on("GRASINT_ALLOW_SCRAPING")
+    # Opt-in only: automated search pages violate third-party terms of use.
+    return _on("GRASINT_ALLOW_SCRAPING")
 
 
 def allow_esri() -> bool:

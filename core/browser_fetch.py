@@ -217,6 +217,16 @@ class NeedUser(BrowserError):
     """В скрытом окне нужна помощь человека (капча, согласие на cookie, ручная загрузка фото): окно надо показать."""
 
 
+def _require_scraping():
+    """Raise unless the user explicitly opted into automated browser search."""
+    from . import build_flags as features
+    if not features.allow_scraping():
+        raise BrowserError(
+            "Automatic Google/Yandex/DuckDuckGo search is disabled by default: "
+            "it violates their terms of use. Open the page yourself and save it "
+            "(Ctrl+S), or set GRASINT_ALLOW_SCRAPING=1 at your own risk.")
+
+
 class Stopped(BrowserClosed):
     """Пользователь нажал «Остановить»."""
 
@@ -1004,7 +1014,8 @@ def _fetch_page(url: str, say=None, challenge_wait: int = 150, upload=None, visi
 
 
 def fetch_page(url: str, say=None, challenge_wait: int = 150, upload=None):
-    """Открывает url в скрытом браузере; если нужна капча или ручная загрузка — открывает видимое окно и повторяет."""
+    """Open url in a real browser (opt-in only)."""
+    _require_scraping()
     say = say or (lambda m, f=None: None)
     try:
         return _fetch_page(url, say, challenge_wait, upload, visible=False)
@@ -1246,7 +1257,8 @@ def _fetch_text_images(queries, say=None, challenge_wait: int = 120, visible=Fal
 
 
 def fetch_text_images(queries, say=None, challenge_wait: int = 120):
-    """Картинки по текстовым запросам: скрытый браузер, а при капче — видимое окно."""
+    """Images for text queries via a real browser (opt-in only)."""
+    _require_scraping()
     say = say or (lambda m, f=None: None)
     try:
         return _fetch_text_images(queries, say, challenge_wait, visible=False)
