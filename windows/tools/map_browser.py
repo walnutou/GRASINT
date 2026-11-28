@@ -89,10 +89,12 @@ def detect_browsers() -> list[dict]:
             ("BraveSoftware\\Brave-Browser\\Application\\brave.exe", "Brave"),
             ("Programs\\Opera\\opera.exe", "Opera"),
         ]
-        for base in bases:
-            if not base:
-                continue
-            for rel, name in rels:
+        # Сначала Chrome во всех возможных папках, потом Edge/Brave/Opera:
+        # иначе Edge из Program Files добавляется раньше Chrome из LocalAppData.
+        for rel, name in rels:
+            for base in bases:
+                if not base:
+                    continue
                 p = Path(base) / rel
                 if p.is_file():
                     add("chromium", name, p)

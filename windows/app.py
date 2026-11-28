@@ -798,6 +798,10 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             return
         try:
             _c = sf._parent_canvas
+            _box = _c.bbox("all")
+            if _box and (_box[3] - _box[1]) <= _c.winfo_height() + 2:
+                _c.yview_moveto(0)
+                return "break"
             _inc = int(float(_c.cget("yscrollincrement")) or 0)
             _px = max(48, min(96, int(max(1, _c.winfo_height()) * 0.10)))
             _units = max(1, _px // _inc) if _inc > 0 else 1

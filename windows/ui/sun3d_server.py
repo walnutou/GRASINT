@@ -1,6 +1,7 @@
 """Локальный сервер 3D-просмотра солнца (обход CORS для OSM)."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import threading
@@ -25,6 +26,70 @@ _lock = threading.Lock()
 # При смене города версия растёт — обёртка выгружает старый iframe целиком.
 _city = {"version": 0, "lat": 55.751244, "lon": 37.618423, "name": "Москва"}
 _city_names: dict[tuple[float, float], str] = {}
+
+# Overpass отдаёт дома для 3D-карты. С российских провайдеров
+# overpass-api.de нередко закрыт (406/таймаут), поэтому локальный сервер
+# сам перебирает зеркала: браузеру CORS и блокировки уже не мешают.
+_OVERPASS = (
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.osm.ch/api/interpreter",
+)
+_ov_cache: dict[str, bytes] = {}
+_ov_lock = threading.Lock()
+_ov_bbox = re.compile(r"\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,"
+                      r"\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)")
+
+
+def _overpass_query(raw: bytes) -> bytes:
+    """Упростить запрос Streets GL до того, что понимают все зеркала.
+
+    Оригинал использует regex по ключам и ``building:part`` — старые сборки
+    Overpass (например, зеркало mail.ru) на них отвечают 400. Домов и их
+    координат достаточно, чтобы город отрисовался.
+    """
+    text = raw.decode("utf-8", "replace")
+    m = _ov_bbox.search(text)
+    if not m:
+        return raw
+    box = ",".join(m.groups())
+    return (
+        "[out:json][timeout:60];\n(\n"
+        f'  way["building"]({box});\n'
+        f'  relation["building"]({box});\n'
+        ");\nout body;\n>;\nout skel qt;\n"
+    ).encode("utf-8")
+
+
+def _overpass(query: bytes) -> bytes:
+    """Запрос к Overpass с перебором зеркал и кэшем готовых тайлов."""
+    q = _overpass_query(bytes(query or b"").strip())
+    if not q:
+        return b'{"elements":[]}'
+    key = hashlib.sha1(q).hexdigest()
+    with _ov_lock:
+        hit = _ov_cache.get(key)
+    if hit is not None:
+        return hit
+    headers = {
+        "User-Agent": "GRASINT/1.0.4 (3D map; https://github.com/walnutou/GRASINT)",
+        "Accept": "application/json",
+    }
+    for url in _OVERPASS:
+        try:
+            res = requests.post(url, data=q, headers=headers, timeout=(4, 45))
+        except requests.RequestException:
+            continue
+        body = res.content
+        if res.status_code == 200 and b'"elements"' in body:
+            with _ov_lock:
+                if len(_ov_cache) > 128:
+                    _ov_cache.clear()
+                _ov_cache[key] = body
+            return body
+    # Пустой ответ лучше ошибки: страница не крутит бесконечные повторы.
+    return b'{"elements":[]}'
 
 
 def _reverse_name(lat: float, lon: float) -> str:
@@ -111,12 +176,49 @@ class _StreetsHandler(SimpleHTTPRequestHandler):
     def log_message(self, *_args):
         pass
 
+    def _send_json(self, data: bytes) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        if urlparse(self.path).path == "/overpass":
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "*")
+            self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_error(404)
+
+    def do_POST(self):
+        if urlparse(self.path).path == "/overpass":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = 0
+            query = self.rfile.read(length) if length > 0 else b""
+            self._send_json(_overpass(query))
+            return
+        self.send_error(405)
+
     def end_headers(self):
-        if urlparse(self.path).path in ("/", "/index.html", "/api/city", "/open-gpu", "/open-best"):
+        path = urlparse(self.path).path
+        if path in ("/", "/index.html", "/map.html", "/api/city", "/open-gpu", "/open-best") \
+                or path.endswith((".js", ".css", ".json")):
             self.send_header("Cache-Control", "no-store, max-age=0")
         super().end_headers()
 
     def do_GET(self):
+        if urlparse(self.path).path == "/overpass":
+            qs = parse_qs(urlparse(self.path).query, keep_blank_values=True)
+            self._send_json(_overpass((qs.get("data") or [""])[0].encode("utf-8")))
+            return
         if urlparse(self.path).path in ("/open-gpu", "/open-best"):
             try:
                 from tools import map_browser

@@ -212,7 +212,12 @@
   const forced = params.get('quality');
   // Полное качество по умолчанию: Chromium его держит. Пониженные режимы
   // остаются только как явный параметр URL для отладки.
-  let quality = (forced === 'low' || forced === 'minimal') ? forced : 'high';
+  // Слабая встроенная графика (Intel HD/UHD) не тянет полный набор
+  // эффектов: на ней включаем облегчённый режим автоматически.
+  const weakGpu = !GPU.hardware ||
+    /intel.*(hd|uhd|iris)/i.test(String(GPU.renderer || ''));
+  let quality = (forced === 'low' || forced === 'minimal')
+    ? forced : (weakGpu ? 'low' : 'high');
 
   function applyScale() {
     const raw = params.get('scale');
@@ -580,8 +585,9 @@
   } catch (_) {}
 
   const leader = activeTab();
-  const duplicate = !take && leader && leader.id !== TAB_ID &&
-    (Date.now() - Number(leader.ts || 0) < 6000);
+  // Новая вкладка всегда перехватывает карту: приложение открыло её
+  // ради конкретного города, а старая вкладка остановится сама.
+  const duplicate = false;
   if (duplicate) {
     stopped = true;
     unloadFrame();
