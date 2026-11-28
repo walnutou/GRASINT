@@ -45,3 +45,18 @@ def apply_icon(win):
         win.iconbitmap(str(ASSETS / "grasint.ico"))
     except Exception:  # noqa: BLE001
         pass
+    # Tk ставит иконку как bitmap без альфы — Windows 11 рисует её на серой
+    # подложке. Ставим HICON прямо из .ico: там альфа есть, подложки нет.
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        win.update_idletasks()
+        hwnd = user32.GetParent(win.winfo_id()) or win.winfo_id()
+        path = str(ASSETS / "grasint.ico")
+        for which, size in ((0, 16), (1, 32)):
+            handle = user32.LoadImageW(None, path, 1, size, size, 0x10)
+            if handle:
+                user32.SendMessageW(hwnd, 0x0080, which, handle)
+    except Exception:  # noqa: BLE001
+        pass
