@@ -450,9 +450,10 @@ class SettingsPage(T.Page):
             card.pack_forget()
         self.home = ctk.CTkFrame(self.body, fg_color="transparent")
         self.back_bar = ctk.CTkFrame(self.body, fg_color="transparent")
-        T.button(self.back_bar, "‹ Настройки", self._show_home, "quiet", width=140).pack(side="left")
-        self.group_lbl = T.label(self.back_bar, "", 13, C["mute"])
-        self.group_lbl.pack(side="left", padx=10)
+        self.back_btn = T.button(self.back_bar, "‹", self._show_home, "quiet", width=36, height=34)
+        self.back_btn.pack(side="left")
+        self.group_lbl = T.label(self.back_bar, "", 16, C["text"], weight="bold")
+        self.group_lbl.pack(side="left", padx=(10, 0))
         titles = {t for _c, t in self._cards}
         used = {t for _n, ts in self.GROUPS for t in ts}
         groups = list(self.GROUPS)
@@ -472,22 +473,26 @@ class SettingsPage(T.Page):
                 btn = ctk.CTkButton(card, text=f"{title}   ›", anchor="w", height=42,
                                     fg_color="transparent", hover_color=C["card2"],
                                     text_color=C["text"], font=T.font(13),
-                                    command=lambda ts=rows: self._show_group(ts))
+                                    command=lambda t=title: self._show_section(t))
                 btn.pack(fill="x", padx=8)
                 if i < len(rows) - 1:
                     ctk.CTkFrame(card, height=1, fg_color=C["line_soft"]).pack(fill="x", padx=14)
         self.home.pack(fill="both", expand=True)
 
-    def _show_group(self, titles):
+    def _show_section(self, title):
+        """Открыть одну секцию настроек, как отдельный экран в Telegram."""
         self.home.pack_forget()
-        order = {t: i for i, (_c, t) in enumerate(self._cards)}
         for card, _t in self._cards:
             card.pack_forget()
         self.back_bar.pack(fill="x", padx=PAD, pady=(0, 8))
-        self.group_lbl.configure(text=titles[0] if len(titles) == 1 else "")
-        for card, title in self._cards:
-            if title in titles:
+        self.group_lbl.configure(text=title)
+        for card, t in self._cards:
+            if t == title:
                 card.pack(fill="x", padx=PAD, pady=(0, 12))
+                body = getattr(card, "_body", None)
+                if body is not None and not body.winfo_manager():
+                    card._toggle()
+                break
         try:
             self.sf._parent_canvas.yview_moveto(0)
         except Exception:  # noqa: BLE001
@@ -530,6 +535,7 @@ class SettingsPage(T.Page):
                 arrow.configure(text="▲")
 
         card._toggle = toggle
+        card._body = body
         for w in (head, lbl, arrow):
             w.bind("<Button-1>", toggle)
             try:
