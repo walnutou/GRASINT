@@ -1,6 +1,6 @@
 # GRASINT
 
-<p align="left"><img src="linux/docs/emblem.png" alt="GRASINT" width="420"></p>
+<p align="left"><img src="linux/docs/emblem.png" alt="GRASINT" width="380"></p>
 
 **Русская версия** · [English](README.md)
 
