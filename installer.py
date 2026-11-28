@@ -31,6 +31,65 @@ DEFAULT_API = "https://api.github.com"
 SKIP = {".git", ".venv", ".opencode", "__pycache__", "cache", "history", "logs",
         "reports", "dist", "build", ".ruff_cache"}
 SKIP_FILES = {".grasint-version"}
+KEYS = [
+    ("mapillary_token", "Mapillary"),
+    ("windy_key", "Windy"),
+    ("plantnet_key", "PlantNet"),
+    ("ocr_space_key", "OCR.space"),
+    ("opensky_user", "OpenSky: пользователь"),
+    ("opensky_pass", "OpenSky: пароль"),
+    ("aisstream_key", "AISStream"),
+]
+
+
+def config_path() -> Path:
+    root = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
+    return root / "GRASINT" / "config.json"
+
+
+def save_keys(values: dict):
+    path = config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        cfg = {}
+    for k, v in values.items():
+        if str(v or "").strip():
+            cfg[k] = str(v).strip()
+    path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    return path
+
+
+def ask_keys_cli(log=print):
+    log("Ключи API (Enter — пропустить):")
+    vals = {}
+    for key, label in KEYS:
+        try:
+            v = input(f"  {label}: ")
+        except EOFError:
+            v = ""
+        if v.strip():
+            vals[key] = v.strip()
+    if vals:
+        log("Сохранено в " + str(save_keys(vals)))
+    else:
+        log("Ключи пропущены.")
+
+
+def download_models(dest: Path, python: str, log):
+    log("Проверяю веса моделей (при необходимости ~7 ГБ)…")
+    code = ("from core.models_install import download_all; "
+            "import sys; r=download_all(); "
+            "sys.exit(0 if not r['failed'] else 1)")
+    rc = subprocess.run([python, "-u", "-c", code], cwd=str(dest)).returncode
+    if rc != 0:
+        log("Часть моделей не скачалась — можно повторить в Настройках → «Скачать для работы».")
+    return rc == 0
 
 
 def copy_app(source: Path, dest: Path):
@@ -133,7 +192,7 @@ def ensure_deps(dest: Path, log):
 
 
 def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=False,
-            venv=None, shortcut=True, log=print):
+            venv=None, shortcut=True, models=True, log=print):
     dest = dest.expanduser().resolve()
     local = (SRC / "app.py").is_file()
     tmp = None
@@ -158,6 +217,8 @@ def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=Fal
     else:
         python = ensure_deps(dest, log)
 
+    if models:
+        download_models(dest, python, log)
     launcher = make_launcher(dest, python)
     if shortcut:
         try:
@@ -204,6 +265,10 @@ def gui():
     tk.Checkbutton(root, text="Создать окружение и поставить зависимости", variable=venv_var,
                    bg="#14171c", fg="#e8e8e8", selectcolor="#1d2229",
                    activebackground="#14171c", activeforeground="#e8e8e8").pack(anchor="w", padx=24)
+    models_var = tk.BooleanVar(value=True)
+    tk.Checkbutton(root, text="Скачать веса моделей (нужен интернет, ~7 ГБ)", variable=models_var,
+                   bg="#14171c", fg="#e8e8e8", selectcolor="#1d2229",
+                   activebackground="#14171c", activeforeground="#e8e8e8").pack(anchor="w", padx=24)
     status = L("", 10, "#9aa3ad"); status.pack(anchor="w", padx=24, pady=(12, 4))
     bar = tk.Text(root, height=8, bg="#0f1216", fg="#c9d1d9", relief="flat",
                   font=("DejaVu Sans Mono", 9))
@@ -217,14 +282,14 @@ def gui():
         if not dest:
             return
         status.configure(text="Устанавливаю…")
-        threading.Thread(target=work, args=(dest, venv_var.get()), daemon=True).start()
+        threading.Thread(target=work, args=(dest, venv_var.get(), models_var.get()), daemon=True).start()
 
-    def work(dest, deps):
+    def work(dest, deps, models):
         try:
             _, launcher = install(dest, repo=repo_var.get().strip(), skip_deps=not deps,
-                                  shortcut=True, log=lambda m: root.after(0, log, m))
-            root.after(0, lambda: (status.configure(text="Готово"),
-                                   messagebox.showinfo("GRASINT", f"Установлено в {dest}\nЗапуск: {launcher}")))
+                                  models=models, shortcut=True,
+                                  log=lambda m: root.after(0, log, m))
+            root.after(0, lambda: keys_window(root, launcher))
         except Exception as e:  # noqa: BLE001
             root.after(0, lambda: (status.configure(text="Ошибка"),
                                    messagebox.showerror("GRASINT", str(e))))
@@ -232,6 +297,44 @@ def gui():
     tk.Button(root, text="Установить", command=start, bg="#9DB07A", fg="#0b0d12",
               relief="flat", font=("Noto Sans", 12, "bold")).pack(anchor="w", padx=24, pady=(0, 18))
     root.mainloop()
+
+
+def keys_window(root, launcher):
+    """Окно ввода ключей после установки: пустое поле — пропустить."""
+    import tkinter as tk
+
+    top = tk.Toplevel(root)
+    top.title("Ключи API (можно пропустить)")
+    top.configure(bg="#14171c")
+    top.geometry("560x520")
+    vars_ = {}
+    tk.Label(top, text="Ключи API", bg="#14171c", fg="#e8e8e8",
+             font=("Noto Sans", 16, "bold")).pack(anchor="w", padx=20, pady=(16, 2))
+    tk.Label(top, text="Оставьте поле пустым — ключ не сохранится. Все ключи необязательны.",
+             bg="#14171c", fg="#9aa3ad", font=("Noto Sans", 10)).pack(anchor="w", padx=20)
+    body = tk.Frame(top, bg="#14171c"); body.pack(fill="both", expand=True, padx=20, pady=10)
+    for key, label in KEYS:
+        tk.Label(body, text=label, bg="#14171c", fg="#9aa3ad",
+                 font=("Noto Sans", 9), anchor="w").pack(fill="x", pady=(6, 0))
+        v = tk.StringVar()
+        ent = tk.Entry(body, textvariable=v, bg="#1d2229", fg="#e8e8e8",
+                       insertbackground="#e8e8e8", relief="flat")
+        ent.pack(fill="x", ipady=5)
+        vars_[key] = v
+
+    def finish(save):
+        if save:
+            save_keys({k: v.get() for k, v in vars_.items()})
+        top.destroy()
+        root.destroy()
+        import subprocess as sp
+        sp.Popen([str(launcher)], start_new_session=True)
+
+    row = tk.Frame(top, bg="#14171c"); row.pack(fill="x", padx=20, pady=(0, 16))
+    tk.Button(row, text="Пропустить", command=lambda: finish(False), bg="#2a313a",
+              fg="#e8e8e8", relief="flat").pack(side="right")
+    tk.Button(row, text="Сохранить", command=lambda: finish(True), bg="#9DB07A",
+              fg="#0b0d12", relief="flat", font=("Noto Sans", 11, "bold")).pack(side="right", padx=8)
 
 
 def main():
@@ -243,11 +346,15 @@ def main():
     ap.add_argument("--skip-deps", action="store_true")
     ap.add_argument("--venv", default="")
     ap.add_argument("--no-shortcut", action="store_true")
+    ap.add_argument("--no-models", action="store_true")
+    ap.add_argument("--no-keys", action="store_true")
     a = ap.parse_args()
     if not a.silent:
         return gui()
     install(Path(a.dir), repo=a.repo, api=a.api, skip_deps=a.skip_deps,
-            venv=a.venv or None, shortcut=not a.no_shortcut)
+            venv=a.venv or None, shortcut=not a.no_shortcut, models=not a.no_models)
+    if not a.no_keys:
+        ask_keys_cli()
 
 
 if __name__ == "__main__":
