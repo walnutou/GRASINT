@@ -1,30 +1,42 @@
-"""Установщик GRASINT для Linux (tkinter, без внешних зависимостей).
+"""Установщик GRASINT для Linux — один файл, без зависимостей.
 
-Запуск: python3 installer.py
-Тихий режим: python3 installer.py --silent --dir ~/GRASINT [--skip-deps] [--venv /путь]
+Пользователь скачивает `installer.py` и запускает:
+    python3 installer.py
+
+Если рядом лежит исходник (app.py) — ставится он. Иначе установщик
+скачивает последний релиз с GitHub (`--repo владелец/имя`) и ставит его.
+
+Тихий режим:
+    python3 installer.py --silent --dir ~/GRASINT [--repo o/r] [--skip-deps]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
+import urllib.request
+import zipfile
 from pathlib import Path
 
 APP = "GRASINT"
 SRC = Path(__file__).resolve().parent
+DEFAULT_REPO = os.environ.get("GRASINT_REPO", "OWNER/GRASINT")
+DEFAULT_API = "https://api.github.com"
 SKIP = {".git", ".venv", ".opencode", "__pycache__", "cache", "history", "logs",
         "reports", "dist", "build", ".ruff_cache"}
 SKIP_FILES = {".grasint-version"}
 
 
-def copy_app(dest: Path):
+def copy_app(source: Path, dest: Path):
     dest.mkdir(parents=True, exist_ok=True)
-    for item in SRC.iterdir():
-        if item.name in SKIP or item.name in SKIP_FILES or item.suffix in (".zip",):
+    for item in source.iterdir():
+        if item.name in SKIP or item.name in SKIP_FILES or item.suffix == ".zip":
             continue
         target = dest / item.name
         if item.is_dir():
@@ -32,6 +44,57 @@ def copy_app(dest: Path):
                             ignore=shutil.ignore_patterns(*SKIP, "*.pyc"))
         else:
             shutil.copy2(item, target)
+
+
+def _download(url: str, out: Path, log):
+    req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
+    with urllib.request.urlopen(req, timeout=60) as r, out.open("wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        done = 0
+        while True:
+            chunk = r.read(256 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+            done += len(chunk)
+            if total and done % (2 * 1024 * 1024) < 256 * 1024:
+                log(f"Скачано {done * 100 // total}%")
+    return out
+
+
+def fetch_release(repo: str, log, api: str = DEFAULT_API):
+    """Скачивает zip последнего релиза и распаковывает во временную папку."""
+    url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
+    log(f"Смотрю последний релиз {repo}…")
+    req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        doc = json.loads(r.read().decode("utf-8"))
+    assets = doc.get("assets") or []
+    zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
+    asset = next((a for a in zips if "linux" in a["name"].lower()), zips[0] if zips else None)
+    if asset is None:
+        raise SystemExit("В релизе нет zip-архива приложения")
+    tmp = Path(tempfile.mkdtemp(prefix="grasint-install-"))
+    zip_path = tmp / "app.zip"
+    log(f"Скачиваю {asset['name']} ({int(asset.get('size') or 0) // 1048576} МБ)…")
+    _download(asset["browser_download_url"], zip_path, log)
+    digest = str(asset.get("digest") or "")
+    if digest.lower().startswith("sha256:"):
+        got = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+        if got != digest.split(":", 1)[1].lower():
+            shutil.rmtree(tmp, ignore_errors=True)
+            raise SystemExit("SHA-256 архива не совпал")
+    root = tmp / "app"
+    root.mkdir()
+    with zipfile.ZipFile(zip_path) as z:
+        z.extractall(root)
+    dirs = [p for p in root.iterdir() if p.is_dir()]
+    if not (root / "app.py").is_file() and len(dirs) == 1 and (dirs[0] / "app.py").is_file():
+        root = dirs[0]
+    if not (root / "app.py").is_file():
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise SystemExit("В архиве нет app.py")
+    return root, tmp
 
 
 def make_launcher(dest: Path, python: str):
@@ -59,8 +122,8 @@ def make_shortcut(launcher: Path, dest: Path):
     return path
 
 
-def ensure_venv(dest: Path, log):
-    """install.py сам создаёт .venv, ставит PyTorch (CPU), библиотеки и EasyOCR."""
+def ensure_deps(dest: Path, log):
+    """install.py сам создаёт .venv, ставит PyTorch CPU, библиотеки и EasyOCR."""
     py = dest / ".venv" / "bin" / "python"
     log("Создаю окружение и ставлю зависимости (долго, один раз)…")
     rc = subprocess.run([sys.executable, str(dest / "install.py")], cwd=str(dest)).returncode
@@ -69,10 +132,23 @@ def ensure_venv(dest: Path, log):
     return str(py)
 
 
-def install(dest: Path, *, skip_deps=False, venv=None, shortcut=True, log=print):
+def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=False,
+            venv=None, shortcut=True, log=print):
     dest = dest.expanduser().resolve()
-    log(f"Копирую в {dest}")
-    copy_app(dest)
+    local = (SRC / "app.py").is_file()
+    tmp = None
+    try:
+        if local:
+            log(f"Ставлю из папки {SRC}")
+            source = SRC
+        else:
+            source, tmp = fetch_release(repo or DEFAULT_REPO, log, api)
+        log(f"Копирую в {dest}")
+        copy_app(source, dest)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
     if venv:
         python = str(Path(venv).expanduser().resolve() / "bin" / "python")
         if not Path(python).is_file():
@@ -80,7 +156,8 @@ def install(dest: Path, *, skip_deps=False, venv=None, shortcut=True, log=print)
     elif skip_deps:
         python = sys.executable
     else:
-        python = ensure_venv(dest, log)
+        python = ensure_deps(dest, log)
+
     launcher = make_launcher(dest, python)
     if shortcut:
         try:
@@ -97,17 +174,27 @@ def gui():
 
     root = tk.Tk()
     root.title("Установка GRASINT")
-    root.geometry("620x360")
+    root.geometry("640x400")
     root.configure(bg="#14171c")
 
     def L(text, size=11, color="#e8e8e8", **kw):
         return tk.Label(root, text=text, bg="#14171c", fg=color,
                         font=("Noto Sans", size), justify="left", anchor="w", **kw)
 
+    local = (SRC / "app.py").is_file()
     L("GRASINT", 22, weight="bold").pack(anchor="w", padx=24, pady=(22, 2))
-    L("Установка приложения на этот компьютер.", 11, "#9aa3ad").pack(anchor="w", padx=24)
+    L("Установка на этот компьютер." if local else "Скачает и установит последнюю версию с GitHub.",
+      11, "#9aa3ad").pack(anchor="w", padx=24)
+    repo_var = tk.StringVar(value=DEFAULT_REPO)
+    if not local:
+        rrow = tk.Frame(root, bg="#14171c"); rrow.pack(fill="x", padx=24, pady=(10, 0))
+        tk.Label(rrow, text="Репозиторий:", bg="#14171c", fg="#9aa3ad",
+                 font=("Noto Sans", 10)).pack(side="left")
+        tk.Entry(rrow, textvariable=repo_var, bg="#1d2229", fg="#e8e8e8",
+                 insertbackground="#e8e8e8", relief="flat").pack(side="left", fill="x",
+                                                                 expand=True, padx=8, ipady=6)
     dest_var = tk.StringVar(value=str(Path.home() / "GRASINT"))
-    row = tk.Frame(root, bg="#14171c"); row.pack(fill="x", padx=24, pady=(18, 6))
+    row = tk.Frame(root, bg="#14171c"); row.pack(fill="x", padx=24, pady=(14, 6))
     tk.Entry(row, textvariable=dest_var, bg="#1d2229", fg="#e8e8e8",
              insertbackground="#e8e8e8", relief="flat").pack(side="left", fill="x", expand=True, ipady=7)
     tk.Button(row, text="Выбрать…", command=lambda: dest_var.set(
@@ -118,7 +205,8 @@ def gui():
                    bg="#14171c", fg="#e8e8e8", selectcolor="#1d2229",
                    activebackground="#14171c", activeforeground="#e8e8e8").pack(anchor="w", padx=24)
     status = L("", 10, "#9aa3ad"); status.pack(anchor="w", padx=24, pady=(12, 4))
-    bar = tk.Text(root, height=7, bg="#0f1216", fg="#c9d1d9", relief="flat", font=("DejaVu Sans Mono", 9))
+    bar = tk.Text(root, height=8, bg="#0f1216", fg="#c9d1d9", relief="flat",
+                  font=("DejaVu Sans Mono", 9))
     bar.pack(fill="both", expand=True, padx=24, pady=(0, 12))
 
     def log(msg):
@@ -133,8 +221,9 @@ def gui():
 
     def work(dest, deps):
         try:
-            _, launcher = install(dest, skip_deps=not deps, shortcut=True, log=lambda m: root.after(0, log, m))
-            root.after(0, lambda: (status.configure(text="Готово"), 
+            _, launcher = install(dest, repo=repo_var.get().strip(), skip_deps=not deps,
+                                  shortcut=True, log=lambda m: root.after(0, log, m))
+            root.after(0, lambda: (status.configure(text="Готово"),
                                    messagebox.showinfo("GRASINT", f"Установлено в {dest}\nЗапуск: {launcher}")))
         except Exception as e:  # noqa: BLE001
             root.after(0, lambda: (status.configure(text="Ошибка"),
@@ -149,14 +238,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--silent", action="store_true")
     ap.add_argument("--dir", default=str(Path.home() / "GRASINT"))
+    ap.add_argument("--repo", default=DEFAULT_REPO)
+    ap.add_argument("--api", default=DEFAULT_API)
     ap.add_argument("--skip-deps", action="store_true")
     ap.add_argument("--venv", default="")
     ap.add_argument("--no-shortcut", action="store_true")
     a = ap.parse_args()
     if not a.silent:
         return gui()
-    install(Path(a.dir), skip_deps=a.skip_deps, venv=a.venv or None,
-            shortcut=not a.no_shortcut)
+    install(Path(a.dir), repo=a.repo, api=a.api, skip_deps=a.skip_deps,
+            venv=a.venv or None, shortcut=not a.no_shortcut)
 
 
 if __name__ == "__main__":

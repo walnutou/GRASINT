@@ -35,14 +35,22 @@ GRASINT не обещает «найти место по одному клику
 
 ## Установка
 
-Установщик (Linux):
+Скачайте **`installer.py`** из Releases и запустите:
 
 ```bash
-./install.sh              # окно установки
-./install.sh --silent --dir ~/GRASINT
+python3 installer.py
 ```
 
-Или вручную:
+Он скачает последний релиз, поставит приложение, окружение и ярлык.
+Без окна:
+
+```bash
+python3 installer.py --silent --repo ВАШ_АККАУНТ/GRASINT --dir ~/GRASINT
+```
+
+Если `installer.py` лежит рядом с исходниками (`app.py`), ставится локальная копия.
+
+Вручную, из исходников:
 
 ```bash
 git clone https://github.com/ВАШ_АККАУНТ/GRASINT.git
