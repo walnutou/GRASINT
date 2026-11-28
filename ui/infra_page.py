@@ -102,8 +102,7 @@ class InfraPage(T.Page):
         self.geom_city_stop = T.button(crow, "Стоп", self._geom_city_stop, "quiet", width=70)
         self.geom_city_stop.pack(side="left")
         self.geom_city_stop.configure(state="disabled")
-        self.geom_city_status = T.muted(self.geom_card, "город целиком: все дороги/пути, без ограничения радиусом", 11,
-                                        wraplength=800)
+        self.geom_city_status = T.muted(self.geom_card, "", 11, wraplength=800)
         self.geom_city_status.pack(anchor="w", padx=18, pady=(2, 6))
         self.geom_results = ctk.CTkScrollableFrame(self.geom_card, fg_color="transparent", height=150,
                                                    scrollbar_button_color=C["line"],
@@ -128,8 +127,6 @@ class InfraPage(T.Page):
         self._point_card = c
         c.pack(fill="x", padx=PAD, pady=(0, 12))
         T.label(c, "Точка поиска", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
-        T.muted(c, "Координаты: широта, долгота. Можно взять из «Анализа» или ввести вручную.",
-                11, wraplength=800).pack(anchor="w", padx=18, pady=(0, 4))
         row = ctk.CTkFrame(c, fg_color="transparent")
         row.pack(fill="x", padx=18, pady=(14, 6))
         self.latlon = T.entry(row, 300, placeholder_text="Широта, долгота — например 55.75, 37.62")
@@ -224,7 +221,7 @@ class InfraPage(T.Page):
         for w in self.results.winfo_children():
             w.destroy()
         self.rows = []
-        self.status.configure(text="Выберите режим, введите точку и нажмите «Найти».")
+        self.status.configure(text="")
 
     def _photo_reset(self):
         self.surface_key = None

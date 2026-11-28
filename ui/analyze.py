@@ -400,7 +400,7 @@ class AnalyzePage(T.Page):
         """Что нашли в метаданных и как это сузит поиск."""
         st = self.app.sess
         if not st or not st.get("exif"):
-            self.tz_lbl.configure(text="После загрузки фото здесь появится пояс из метаданных и подходящие области.")
+            self.tz_lbl.configure(text="")
             return
         off, src, _local = tzfilter.photo_offset(st["exif"])
         if off is None:

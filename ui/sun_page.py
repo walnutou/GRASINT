@@ -271,7 +271,7 @@ class SunPage(T.Page):
         self.sr_drop.pack(fill="x", padx=18, pady=(0, 8))
         self.sr_drop.pack_propagate(False)
         self.sr_drop_ref = self.sr_drop
-        self.sr_drop_lbl = T.muted(self.sr_drop, "Перетащите фото сюда — дата и азимут подтянутся из EXIF",
+        self.sr_drop_lbl = T.muted(self.sr_drop, "",
                                     12, anchor="center", justify="center")
         self.sr_drop_lbl.place(relx=0.5, rely=0.5, anchor="center")
         for w in (self.sr_drop, self.sr_drop_lbl):
@@ -297,7 +297,7 @@ class SunPage(T.Page):
 
         sr_cam = ctk.CTkFrame(self.sr_card, fg_color="transparent")
         sr_cam.pack(anchor="w", padx=18, pady=(0, 2))
-        T.muted(sr_cam, "Направление камеры, ° (0=север; из EXIF подставляется само):", 11).pack(side="left", padx=(0, 8))
+        T.muted(sr_cam, "Направление камеры, °:", 11).pack(side="left", padx=(0, 8))
         cam_entry = T.entry(sr_cam, 90, textvariable=self.sr_cam, placeholder_text="напр. 135")
         inputs.float_range(cam_entry, 0, 360, 1, 5)
         cam_entry.pack(side="left")
@@ -333,11 +333,7 @@ class SunPage(T.Page):
         sr_field(2, "Высота солнца, ° (необяз.)", "sun_alt", 180, "например 27")
         sr_field(3, "Часовой пояс (необяз.)", "tz", 220, "Europe/Moscow или +03:00")
 
-        sr_tol = ctk.CTkFrame(self.sr_card, fg_color="transparent")
-        sr_tol.pack(anchor="w", padx=18, pady=(6, 4))
-        T.muted(sr_tol, "Допуск по азимуту тени:", 11).pack(side="left", padx=(0, 8))
         self.sr_tol = ctk.StringVar(value="20")
-        T.option_menu(sr_tol, ["5", "10", "15", "20", "25", "30"], self.sr_tol, width=80).pack(side="left")
 
         sr_ter = ctk.CTkFrame(self.sr_card, fg_color="transparent")
         sr_ter.pack(fill="x", padx=18, pady=(6, 0))
@@ -1585,7 +1581,7 @@ class SunPage(T.Page):
                 sh_az = None
             elevation, elev_src = self._sr_elevation()
             if sh_az is None and elevation is None:
-                ready, reason = False, "Отметьте тень/солнце, впишите азимут или высоту солнца."
+                ready, reason = False, ""
             else:
                 try:
                     date_str = self.srv["date"].get().strip()
@@ -1788,7 +1784,7 @@ class SunPage(T.Page):
         st = self.app.sess
         pt = (st or {}).get("point")
         if not st or not pt:
-            self.pt.configure(text="Точка не выбрана — получите её на вкладках «Analysis» или «Street».")
+            self.pt.configure(text="Нет точки.")
         else:
             self.pt.configure(text=f"{pt.get('label') or 'Точка'}   ·   {pt['lat']:.6f}, {pt['lon']:.6f}")
             if self._for != st["id"]:

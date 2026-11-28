@@ -101,8 +101,7 @@ class SettingsPage(T.Page):
         self.home_view = ctk.CTkFrame(self.body, fg_color="transparent")
         self.detail_view = ctk.CTkFrame(self.body, fg_color="transparent")
 
-        self.detail_bar = ctk.CTkFrame(self.detail_view, fg_color=C["chrome"], height=52, corner_radius=0)
-        self.detail_bar.pack(side="top", fill="x")
+        self.detail_bar = ctk.CTkFrame(self, fg_color=C["chrome"], height=52, corner_radius=0)
         self.detail_bar.pack_propagate(False)
         self.detail_back = ctk.CTkButton(
             self.detail_bar, text="←", width=46, height=36, corner_radius=6,
@@ -506,7 +505,7 @@ class SettingsPage(T.Page):
     def _build_home(self):
         for w in self.home_view.winfo_children():
             w.destroy()
-        T.title(self.home_view, "Настройки", "Выберите раздел — откроется отдельная страница.")
+        T.title(self.home_view, "Настройки")
         for group, keys in self.SECTION_GROUPS:
             T.dim(self.home_view, group, 8, mono=True).pack(anchor="w", padx=(PAD + 4, 0), pady=(8, 3))
             card = T.card(self.home_view)
@@ -544,6 +543,7 @@ class SettingsPage(T.Page):
         self._current_detail = key
         self.detail_title.configure(text=meta[0])
         self.home_view.pack_forget()
+        self.detail_bar.pack(side="top", fill="x", before=self.sf._parent_frame)
         self.detail_view.pack(fill="both", expand=True)
         for _k, c in self._section_cards.items():
             c.pack_forget()
@@ -563,6 +563,7 @@ class SettingsPage(T.Page):
 
     def _show_home(self):
         self._current_detail = None
+        self.detail_bar.pack_forget()
         self.detail_view.pack_forget()
         self._build_home()
         self.home_view.pack(fill="both", expand=True)

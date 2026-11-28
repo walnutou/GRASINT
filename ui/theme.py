@@ -246,9 +246,13 @@ class Page(ctk.CTkFrame):
     def refresh_scroll(self):
         try:
             cv = self.sf._parent_canvas
-            cv.configure(scrollregion=cv.bbox("all"))
-            if self.sf.winfo_reqheight() <= cv.winfo_height() + 2:
-                cv.yview_moveto(0)
+            cv.update_idletasks()
+            box = cv.bbox("all")
+            if box:
+                cv.configure(scrollregion=box)
+                fits = (box[3] - box[1]) <= cv.winfo_height() + 2
+                if fits:
+                    cv.yview_moveto(0)
         except Exception:  # noqa: BLE001
             pass
 
