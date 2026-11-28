@@ -1,12 +1,12 @@
-# Сторонние компоненты и лицензии
+# Third-party components and licenses
 
-Сам GRASINT распространяется по AGPL-3.0 (см. [LICENSE](LICENSE)). Ниже —
-компоненты, которые он использует, и их условия. Лицензии указаны по
-состоянию на ноябрь 2026 года; актуальные условия всегда на сайте проекта.
+GRASINT itself is distributed under AGPL-3.0 (see [LICENSE](LICENSE)). Below
+are the components it uses and their terms. Licenses are stated as of November
+2026; always check the project website for the current terms.
 
-## Библиотеки
+## Libraries
 
-| Компонент | Лицензия |
+| Component | License |
 |---|---|
 | PyTorch, torchvision | BSD-3-Clause |
 | transformers, huggingface_hub | Apache-2.0 |
@@ -25,38 +25,38 @@
 | tkinterdnd2 | MIT |
 | SafeTensors | Apache-2.0 |
 
-## Модели
+## Models
 
-Веса скачиваются при установке с Hugging Face и в репозиторий не входят,
-кроме отмеченных отдельно.
+Weights are downloaded at install time from Hugging Face and are not part of
+the repository, except where noted.
 
-| Модель | Лицензия | Примечание |
+| Model | License | Notes |
 |---|---|---|
-| Ultralytics YOLO11 (RailSem19) | AGPL-3.0 | `models/rail_yolo.pt` входит в репозиторий; поэтому весь проект под AGPL-3.0 |
+| Ultralytics YOLO11 (RailSem19) | AGPL-3.0 | `models/rail_yolo.pt` is included in the repository; this is why the whole project is AGPL-3.0 |
 | CLIP (OpenAI) | MIT | `openai/clip-vit-base-patch32`, `clip-vit-large-patch14` |
 | MegaLoc | MIT | `gberton/MegaLoc` |
 | Grounding DINO | Apache-2.0 | `IDEA-Research/grounding-dino-tiny` |
 | SAM 2 | Apache-2.0 | `facebook/sam2.1-hiera-tiny` |
 | OWL-ViT | Apache-2.0 | `google/owlvit-base-patch32` |
 | Weather Image Classification | Apache-2.0 | `prithivMLmods/Weather-Image-Classification` |
-| SegFormer | NVIDIA Source Code License (non-commercial) | `nvidia/segformer-*-finetuned-*`; только исследование и оценка, не для продажи |
-| GeoRSCLIP | «cc» (файл лицензии не приложен) | `Zilun/GeoRSCLIP`; условия неоднозначны, используйте на свой риск |
-| GeoCLIP | MIT | пакет `geoclip` |
+| SegFormer | NVIDIA Source Code License (non-commercial) | `nvidia/segformer-*-finetuned-*`; research and evaluation only, not for sale |
+| GeoRSCLIP | "cc" (no license file provided) | `Zilun/GeoRSCLIP`; terms are ambiguous, use at your own risk |
+| GeoCLIP | MIT | `geoclip` package |
 
-## Сервисы и данные
+## Services and data
 
-Приложение обращается к сервисам только с ключами пользователя. Ключи в
-репозиторий не входят.
+The app contacts services only with the user's own keys. Keys are not included
+in the repository.
 
-- **Mapillary** — снимки улиц, условия API и атрибуция Mapillary.
-- **PlantNet** — определение растений, API некоммерческий.
-- **Windy** — погода, условия бесплатного API-ключа.
-- **OCR.space** — распознавание текста, условия бесплатного тарифа.
-- **OpenSky Network** — данные о рейсах, условия OpenSky.
-- **AISStream** — данные AIS, условия AISStream.
-- **OpenStreetMap** — данные ODbL, тайлы по [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/).
-- **Wikipedia / Wikimedia** — тексты CC BY-SA, изображения по своим лицензиям.
-- **Esri / другие карты** — по условиям соответствующего сервиса.
+- **Mapillary** — street-level imagery, API terms and Mapillary attribution.
+- **PlantNet** — plant identification, non-commercial API.
+- **Windy** — weather, free API key terms.
+- **OCR.space** — text recognition, free tier terms.
+- **OpenSky Network** — flight data, OpenSky terms.
+- **AISStream** — AIS data, AISStream terms.
+- **OpenStreetMap** — ODbL data, tiles under the [Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/).
+- **Wikipedia / Wikimedia** — texts under CC BY-SA, images under their own licenses.
+- **Esri / other maps** — under the terms of the respective service.
 
-Если вы публикуете изменённую версию, проверьте лицензии заново: часть
-моделей и сервисов может менять условия.
+If you publish a modified version, re-check the licenses: some models and
+services may change their terms.

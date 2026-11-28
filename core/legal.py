@@ -43,11 +43,55 @@ POLICY_TEXT = """GRASINT — программа для определения м
 """
 
 
-def show_policy(parent) -> ctk.CTkToplevel:
-    """Модальное окно с политикой. Можно читать и закрыть."""
+POLICY_TITLE_EN = "Privacy Policy"
+POLICY_VERSION_EN = "Open version"
+
+POLICY_TEXT_EN = """GRASINT is a tool that estimates where a photo was taken.
+
+1. Data processed
+1.1. Photos you open and their EXIF data (time, coordinates, camera model) are
+processed on your computer.
+1.2. History, logs and reports are stored locally in the app folder. You can
+disable or clear them in Settings.
+1.3. There are no accounts, no developer server and no license key.
+
+2. Network requests
+2.1. The app may contact third-party services: maps, weather, geocoding,
+search and satellite imagery. This is needed to test location hypotheses.
+2.2. Some services require your own API key. The key is stored locally and
+sent only to that service.
+2.3. Network features can be disabled in Settings.
+
+3. No tracking
+3.1. No analytics, telemetry or device identifiers.
+3.2. Photos are not sent to the developer.
+3.3. No selling or sharing data with third parties.
+
+4. Disclaimer of liability
+4.1. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+4.2. The app produces probabilistic hypotheses, not guaranteed results. The
+authors and contributors are not liable for any direct, indirect, incidental,
+special, consequential or punitive damages, or any loss arising from the use
+of the app or reliance on its results.
+4.3. You are solely responsible for complying with applicable laws and the
+terms of the services you use, and for how you use the results.
+
+5. Contact
+Questions and bug reports — via the project's Issues section.
+"""
+
+
+def show_policy(parent, lang: str = "ru") -> ctk.CTkToplevel:
+    """Modal privacy policy window."""
+    en = lang == "en"
+    title = POLICY_TITLE_EN if en else POLICY_TITLE
+    version = POLICY_VERSION_EN if en else POLICY_VERSION
+    text = POLICY_TEXT_EN if en else POLICY_TEXT
     root = parent.winfo_toplevel()
     top = ctk.CTkToplevel(root)
-    top.title(POLICY_TITLE)
+    top.title(title)
     top.configure(fg_color="#0a0a0a")
     top.geometry("860x700")
     top.minsize(620, 480)
@@ -59,9 +103,9 @@ def show_policy(parent) -> ctk.CTkToplevel:
 
     head = ctk.CTkFrame(top, fg_color="transparent")
     head.pack(fill="x", padx=24, pady=(20, 10))
-    ctk.CTkLabel(head, text=POLICY_TITLE, font=("Noto Sans", 18, "bold"),
+    ctk.CTkLabel(head, text=title, font=("Noto Sans", 18, "bold"),
                  text_color="#f4f4f4").pack(anchor="w")
-    ctk.CTkLabel(head, text=POLICY_VERSION, font=("DejaVu Sans Mono", 9),
+    ctk.CTkLabel(head, text=version, font=("DejaVu Sans Mono", 9),
                  text_color="#909090").pack(anchor="w", pady=(3, 0))
 
     box = ctk.CTkTextbox(
@@ -71,13 +115,13 @@ def show_policy(parent) -> ctk.CTkToplevel:
         scrollbar_button_hover_color="#909090",
     )
     box.pack(fill="both", expand=True, padx=24, pady=(0, 12))
-    box.insert("1.0", POLICY_TEXT)
+    box.insert("1.0", text)
     box.configure(state="disabled")
 
     foot = ctk.CTkFrame(top, fg_color="transparent")
     foot.pack(fill="x", padx=24, pady=(0, 18))
     ctk.CTkButton(
-        foot, text="Закрыть", width=140, height=38, command=top.destroy,
+        foot, text=("Close" if en else "Закрыть"), width=140, height=38, command=top.destroy,
         fg_color="#ffffff", hover_color="#d6d6d6", text_color="#0a0a0a",
         corner_radius=2, font=("Noto Sans", 11, "bold"),
     ).pack(side="right")

@@ -396,7 +396,7 @@ class SettingsPage(T.Page):
                 wraplength=460, justify="left").pack(side="left")
         r3 = ctk.CTkFrame(body, fg_color="transparent")
         r3.pack(anchor="w", padx=18, pady=(8, 14))
-        T.button(r3, "Политика конфиденциальности", lambda: show_policy(self),
+        T.button(r3, "Политика конфиденциальности", lambda: show_policy(self, self.app.cfg.get("lang", "ru")),
                  "ghost", width=250).pack(anchor="w")
         T.muted(r3, "Фото, EXIF и сетевые запросы", 11,
                 wraplength=520, justify="left").pack(anchor="w", pady=(4, 0))

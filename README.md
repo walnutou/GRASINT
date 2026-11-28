@@ -1,70 +1,73 @@
 # GRASINT
 
-**GRASINT** — настольная программа для проверки места и времени съёмки по фотографии.
-Собирает признаки на снимке и сверяет их между собой: EXIF, карта, солнце и тени,
-надписи, погода, рельеф, дороги, растения.
+[Русская версия](README.ru.md) · **English**
 
-> A local desktop tool for photo geolocation: EXIF, GeoCLIP, OpenStreetMap, SunCalc, OCR and reports.
+**GRASINT** is a desktop tool for checking where and when a photo was taken.
+It collects evidence from the image and cross-checks it: EXIF, maps, sun and
+shadows, signs, weather, terrain, roads and plants.
 
-GRASINT не обещает «найти место по одному клику». Он показывает, где версии
-совпадают, а где расходятся, и оставляет решение за человеком.
+GRASINT does not promise to "find the place in one click". It shows where the
+hypotheses agree and where they conflict, and leaves the decision to a human.
 
-## Что умеет
+> The interface is currently in Russian. English localization is in progress.
 
-- читает EXIF, GPS, время и модель камеры;
-- предлагает гипотезы региона и города по изображению (GeoCLIP и вспомогательные модели);
-- проверяет место по картам, панорамам и снимкам улиц;
-- проверяет время по солнцу, тени и азимуту;
-- распознаёт надписи и ищет объекты в OpenStreetMap;
-- смотрит погоду, рельеф, дорожное покрытие и растения;
-- ведёт расследование по нескольким фото, граф связей и отчёт;
+## What it does
 
-## Чего программа не делает
+- reads EXIF, GPS, time and camera model;
+- suggests region and city hypotheses from the image (GeoCLIP and auxiliary models);
+- checks the place against maps, panoramas and street-level imagery;
+- checks the time using the sun, shadows and azimuth;
+- recognizes text and looks up objects in OpenStreetMap;
+- inspects weather, terrain, road surface and plants;
+- runs a multi-photo investigation, builds a link graph and exports a report.
 
-- не ищет человека по лицу;
-- не следит за устройством и не читает переписки;
-- не даёт гарантированный результат — проценты и совпадения это вероятностная оценка;
-- не заменяет Google Lens.
+## What it does not do
 
-## Требования
+- does not identify people by face;
+- does not track the device or read messages;
+- does not guarantee a result — percentages and matches are probabilistic;
+- does not replace Google Lens.
+
+## Requirements
 
 - Python 3.10–3.14;
-- Linux (X11/Wayland), Windows 10/11 или macOS;
-- 8 ГБ ОЗУ (комфортно — 16 ГБ), ~10 ГБ на диске с моделями;
-- интернет для установки зависимостей и загрузки моделей.
+- Linux (X11/Wayland), Windows 10/11 or macOS;
+- 8 GB RAM (16 GB recommended), ~10 GB of disk space with models;
+- internet access to install dependencies and download models.
 
-## Установка
+## Installation
 
-Установщик работает на Linux, Windows и macOS (нужен Python 3.10+).
+The installer works on Linux, Windows and macOS (Python 3.10+ required).
 
-Скачайте **`installer.py`** из Releases и запустите:
+Download **`installer.py`** from Releases and run:
 
 ```bash
 python3 installer.py
 ```
 
-Он скачает последний релиз, поставит приложение, окружение, веса моделей
-(~7 ГБ) и спросит ключи API — пустое поле (Enter) пропускает ключ.
-Без окна:
+It downloads the latest release, installs the app, the environment and model
+weights (~7 GB), and asks for API keys — an empty field (Enter) skips a key.
+
+Headless:
 
 ```bash
-python3 installer.py --silent --repo ВАШ_АККАУНТ/GRASINT --dir ~/GRASINT
+python3 installer.py --silent --repo walnutu/GRASINT --dir ~/GRASINT
 ```
 
-Если `installer.py` лежит рядом с исходниками (`app.py`), ставится локальная копия.
+If `installer.py` sits next to the sources (`app.py`), the local copy is installed.
 
-Вручную, из исходников:
+Manually, from source:
 
 ```bash
-git clone https://github.com/ВАШ_АККАУНТ/GRASINT.git
+git clone https://github.com/walnutu/GRASINT.git
 cd GRASINT
 python3 install.py
 ```
 
-`install.py` создаёт `.venv`, ставит PyTorch (CPU) и остальные библиотеки.
-Веса нейросетей скачиваются из самого приложения: **Настройки → Скачать для работы**.
+`install.py` creates `.venv` and installs PyTorch (CPU) and the other libraries.
+Model weights are downloaded from the app itself: **Settings → Download for work**.
 
-Запуск:
+Run:
 
 ```bash
 python3 run.py
@@ -72,60 +75,68 @@ python3 run.py
 
 Windows: `py run.py`, macOS: `python3 run.py`.
 
-## API-ключи (необязательно)
+## API keys (optional)
 
-Часть функций использует внешние сервисы. Ключи вводятся в
-**Настройки → Ключи API** и хранятся только локально:
+Some features use external services. Keys are entered in
+**Settings → API keys** and stored locally only:
 
-| Сервис | Зачем | Ключ |
+| Service | Used for | Key |
 |---|---|---|
-| Mapillary | панорамы улиц | бесплатный токен |
-| OpenWeather / Windy | погода | бесплатный ключ |
-| OpenSky | треки самолётов | аккаунт или CSV |
-| PlantNet | растения | бесплатный ключ |
-| AISStream | суда | бесплатный ключ |
+| Mapillary | street-level panoramas | free token |
+| OpenWeather / Windy | weather | free key |
+| OpenSky | aircraft tracks | account or CSV |
+| PlantNet | plants | free key |
+| AISStream | vessels | free key |
 
-Без ключей соответствующие проверки просто не запускаются, остальное работает.
+Without keys the corresponding checks are simply skipped; everything else works.
 
-## Данные
+## Data and privacy
 
-История, логи и кэш хранятся в папке приложения и очищаются в настройках.
-Фотографии наружу не отправляются: в сеть уходят только запросы к картам,
-погоде и поиску — координаты и распознанные слова.
+History, logs and cache are stored in the app folder and can be cleared in
+Settings. Photos are not uploaded anywhere: outgoing requests go only to the
+map, weather and search services you enable — coordinates and recognized words.
 
-## Обновления
+## Updates
 
-Обновления публикуются в **GitHub Releases**. В настройках укажите
-`владелец/репозиторий`, приложение проверит последний релиз, скачает архив,
-сверит SHA-256 и установит с резервной копией для отката.
+Updates are published in **GitHub Releases**. In Settings, set
+`owner/repository`; the app checks the latest release, downloads the archive,
+verifies SHA-256 and installs it with a backup for rollback.
 
-## Структура
+## Structure
 
 ```
-app.py            главное окно и навигация
-run.py            запуск
-install.py        установка зависимостей
-core/             анализ: EXIF, геолокация, карты, солнце, OCR, отчёты
-ui/               страницы интерфейса
-models/           веса моделей
-tools/            вспомогательные скрипты
-assets/           иконки и оформление
+app.py            main window and navigation
+run.py            launcher
+install.py        dependency installer
+core/             analysis: EXIF, geolocation, maps, sun, OCR, reports
+ui/               interface pages
+models/           model weights
+tools/            helper scripts
+assets/           icons and visual assets
 ```
 
-## Приватность
+## License
 
-Фото и результаты обрабатываются локально. Наружу уходят только запросы к
-сервисам, которые вы включили, и только с вашими ключами. Подробнее —
-в окне «Политика конфиденциальности» в настройках.
+AGPL-3.0 — see [LICENSE](LICENSE). The project is open source: you may use,
+modify and redistribute the code under the same terms.
 
-## Лицензия
-
-AGPL-3.0 — см. [LICENSE](LICENSE). Проект открытый: код можно использовать,
-менять и распространять на тех же условиях.
-
-Сторонние библиотеки, модели и сервисы сохраняют свои лицензии — список в
+Third-party libraries, models and services keep their own licenses — see
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
-## Обратная связь
+## Disclaimer
 
-Ошибки и предложения — через **Issues** репозитория.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+GRASINT produces probabilistic hypotheses, not guaranteed results. You are
+solely responsible for complying with applicable laws and with the terms of
+the services you use, and for how you use the results.
+
+## Feedback
+
+Bugs and suggestions — via the repository **Issues**.
