@@ -16,7 +16,7 @@ The interface is available in English (default) and Russian: **Settings → Lang
 linux/     Linux build: application sources, install.py, install.sh,
            installer.py, build_linux_installer.sh
 windows/   Windows build: the same sources with Windows fixes,
-           setup_app.py (GRASINT-Setup.exe)
+           installer.py (Python) and install.exe (binary)
 README.md  This file
 README.ru.md  Русская версия
 ```
@@ -27,13 +27,13 @@ Ready-to-use builds are attached to the [latest release](https://github.com/waln
 
 ### Windows 10/11 (x64)
 
-**`GRASINT-Setup.exe`** (~500 MiB) — the only file you need. Inside is the ready application with Python, every library and the 3D map. Run it, choose a folder and tick the shortcuts: it copies everything and creates a desktop / Start-menu shortcut. No Python and no internet needed for the installation.
+1. **`GRASINT.exe`** (~463 MiB, 485 504 795 bytes) — portable app. Python, every library and the 3D map are already inside: no installation, no console window. Models (~7 GB) are downloaded on demand or from **Settings -> Download for work**.
+2. **`install.exe`** (~41 MiB, 42 689 743 bytes) — installer. Pick the folder, tick **model weights (~7 GB)**, **3D map (~91 MiB)** and **shortcuts**, and it downloads only what you tick, showing the percentage. Use it when you want a desktop/Start-menu shortcut.
+3. `GRASINT-1.0.4-windows.zip` (~66 MiB) — sources plus `install.exe`, for running from source.
 
-Model weights (~7 GB) are downloaded inside the app: **Settings -> Download for work**.
+Both EXEs are not code-signed, so SmartScreen may ask for confirmation: **More info -> Run anyway**.
 
-The EXE is not code-signed, so SmartScreen may ask for confirmation: **More info -> Run anyway**.
-
-Requirements: Windows 10/11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models.
+Requirements: Windows 10/11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models. The 3D map opens in Chrome/Chromium/Edge with hardware WebGL; weak integrated graphics switch to the light rendering mode automatically.
 
 ### Linux
 
