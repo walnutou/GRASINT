@@ -6,6 +6,7 @@ from PIL import Image
 
 from core import features, regions, tzfilter, guide, hints, history, pipeline, terrain, weather, convo
 from . import inputs
+from core import i18n
 from . import theme as T
 from .dropdown_overlay import DropdownOverlay, ListPickerOverlay
 from .image_viewer import ImageViewer
@@ -27,7 +28,7 @@ class AnalyzePage(T.Page):
             chip = ctk.CTkFrame(steps, fg_color=C["surface2"] if i == 0 else C["surface"],
                                 corner_radius=8)
             chip.pack(side="left", padx=(0, 8))
-            T.label(chip, f"{'●' if i == 0 else '○'} {name.upper()}", 9,
+            T.label(chip, f"{'●' if i == 0 else '○'} {i18n.tr(name).upper()}", 9,
                     C["accent"] if i == 0 else C["mute"], mono=True).pack(padx=10, pady=5)
 
         # ---- зона загрузки ----

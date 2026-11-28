@@ -2,106 +2,157 @@
 
 [Русская версия](README.ru.md) · **English**
 
-**GRASINT** is a desktop tool for checking where and when a photo was taken.
-It collects evidence from the image and cross-checks it: EXIF, maps, sun and
-shadows, signs, weather, terrain, roads and plants.
+**GRASINT** is a desktop tool that helps estimate **where and when a photo was
+taken**. It collects independent clues from the image and cross-checks them:
+EXIF, GPS, map data, the sun and shadows, signs, weather, terrain, roads and
+plants. You get a set of hypotheses with the evidence for and against each one —
+not a magic "find the place" button.
 
-GRASINT does not promise to "find the place in one click". It shows where the
-hypotheses agree and where they conflict, and leaves the decision to a human.
+![GRASINT main window](docs/screenshots/auto.png)
 
 > The interface is available in English (default) and Russian. Switch it in
-> **Settings → Language**; the app restarts to apply.
+> **Settings → Language**; restart the app to apply.
 
-## What it does
+## Who it is for
 
-- reads EXIF, GPS, time and camera model;
-- suggests region and city hypotheses from the image (GeoCLIP and auxiliary models);
-- checks the place against maps, panoramas and street-level imagery;
-- checks the time using the sun, shadows and azimuth;
-- recognizes text and looks up objects in OpenStreetMap;
-- inspects weather, terrain, road surface and plants;
-- runs a multi-photo investigation, builds a link graph and exports a report.
+- journalists, researchers and OSINT analysts verifying photo locations;
+- travellers and photographers checking where a picture could have been taken;
+- geolocation enthusiasts who want to see the reasoning, not just an answer;
+- anyone who prefers local processing and their own API keys.
 
-## What it does not do
+**It is not** a people-search tool, a face-recognition system, a surveillance
+product, or a replacement for Google Lens. It does not track devices, read
+messages, or upload your photos anywhere.
 
-- does not identify people by face;
-- does not track the device or read messages;
-- does not guarantee a result — percentages and matches are probabilistic;
-- does not replace Google Lens.
+## Screenshots
 
-## Requirements
+| Main window | Photo signs | Settings |
+|---|---|---|
+| ![Auto](docs/screenshots/auto.png) | ![What's in the photo](docs/screenshots/photo-signs.png) | ![Language](docs/screenshots/settings-language.png) |
 
-- Python 3.10–3.14;
-- Linux (X11/Wayland), Windows 10/11 or macOS;
-- 8 GB RAM (16 GB recommended), ~10 GB of disk space with models;
-- internet access to install dependencies and download models.
+## What to download
 
-## Installation
+For a normal installation you need **one file**:
 
-The installer works on Linux, Windows and macOS (Python 3.10+ required).
+- **`installer.py`** — from the [Releases](../../releases/latest) page.
 
-Download **`installer.py`** from Releases and run:
+Do not download the source zip manually unless you want a manual install.
+The installer downloads the release archive itself and verifies its SHA-256.
 
-```bash
-python3 installer.py
-```
+## What gets installed
 
-It downloads the latest release, installs the app, the environment and model
-weights (~7 GB), and asks for API keys — an empty field (Enter) skips a key.
+The installer creates, in the folder you choose:
 
-Headless:
+- a copy of the application;
+- a Python virtual environment (`.venv`) with PyTorch (CPU build) and libraries;
+- model weights on first launch (~7 GB, downloaded once);
+- a menu shortcut / launcher.
+
+Settings and API keys are stored separately, in `~/.config/GRASINT/`
+(Windows: `%APPDATA%\GRASINT`, macOS: `~/Library/Application Support/GRASINT`),
+so updates do not overwrite them.
+
+## Quick start
+
+1. Install **Python 3.10–3.14** if it is not already installed.
+2. Download `installer.py` and run it:
+
+   ```bash
+   python3 installer.py
+   ```
+
+   Windows: `py installer.py`, macOS: `python3 installer.py`.
+
+3. In the wizard choose the install folder, then wait while dependencies and
+   model weights are downloaded. API keys are optional — press Enter / leave
+   the field empty to skip a key.
+4. Launch GRASINT from the menu or with the launcher in the install folder.
+5. Drop a photo onto the main window and press **Find**. Start with a photo
+   that has visible buildings, signs or a horizon.
+
+### Headless install
 
 ```bash
 python3 installer.py --silent --repo walnutu/GRASINT --dir ~/GRASINT
 ```
 
-If `installer.py` sits next to the sources (`app.py`), the local copy is installed.
-
-Manually, from source:
+### Manual install from source
 
 ```bash
 git clone https://github.com/walnutu/GRASINT.git
 cd GRASINT
 python3 install.py
-```
-
-`install.py` creates `.venv` and installs PyTorch (CPU) and the other libraries.
-Model weights are downloaded from the app itself: **Settings → Download for work**.
-
-Run:
-
-```bash
 python3 run.py
 ```
 
-Windows: `py run.py`, macOS: `python3 run.py`.
+`install.py` creates `.venv` and installs PyTorch (CPU) plus the other
+libraries. Weights can then be downloaded from the app:
+**Settings → Download for work**.
+
+## Requirements
+
+- Python 3.10–3.14;
+- Linux (X11/Wayland), Windows 10/11 or macOS;
+- 8 GB RAM (16 GB recommended), ~10 GB disk space with models;
+- internet for installation and model downloads;
+- a GPU is optional — the app works on CPU, just slower.
+
+## First run
+
+- The main window is **Auto**: drop a photo, optionally set the country/city or
+  time zone, and press **Find**.
+- **What's in the photo** helps when there is no GPS: building height, material,
+  roof type and nearby objects are matched against OpenStreetMap.
+- **Point**, **Sun & Shadow**, **Terrain**, **Weather** and **Road** refine the
+  hypothesis; **Report** exports HTML/KML/CSV.
+- Everything runs locally. Network requests are made only to the services you
+  enable, with your own keys.
 
 ## API keys (optional)
 
-Some features use external services. Keys are entered in
-**Settings → API keys** and stored locally only:
+Keys are entered in **Settings → API keys** and stored locally only:
 
 | Service | Used for | Key |
 |---|---|---|
 | Mapillary | street-level panoramas | free token |
 | OpenWeather / Windy | weather | free key |
 | OpenSky | aircraft tracks | account or CSV |
-| PlantNet | plants | free key |
-| AISStream | vessels | free key |
+| PlantNet | plant identification | free key |
+| AISStream | nearby vessels | free key |
+| OCR.space | text recognition fallback | free key |
 
-Without keys the corresponding checks are simply skipped; everything else works.
+Without keys the corresponding checks are skipped; the rest of the app works.
 
-## Data and privacy
+## Privacy
 
-History, logs and cache are stored in the app folder and can be cleared in
-Settings. Photos are not uploaded anywhere: outgoing requests go only to the
-map, weather and search services you enable — coordinates and recognized words.
+- Photos and EXIF are processed on your computer.
+- There are no accounts, no telemetry, no device identifiers, and no data sent
+  to the developer.
+- History, logs and cache stay in the app folder and can be cleared in Settings.
+- Outgoing requests go only to the map/weather/search services you enable.
+- API keys never leave your machine except to the service they belong to.
+
+The full text is in the app: **Settings → Data and privacy → Privacy Policy**.
 
 ## Updates
 
-Updates are published in **GitHub Releases**. In Settings, set
-`owner/repository`; the app checks the latest release, downloads the archive,
-verifies SHA-256 and installs it with a backup for rollback.
+Updates are published in **GitHub Releases**. Set `owner/repository` in
+Settings; the app checks the latest release, downloads the archive, verifies
+SHA-256 and installs it with a backup for rollback.
+
+## Troubleshooting
+
+- **The installer cannot download the release** — check the internet connection
+  and that `walnutu/GRASINT` is reachable; use `--repo owner/name` for a fork.
+- **Model download fails** — rerun the installer or use
+  **Settings → Download for work**; models are cached and only missing ones are
+  fetched.
+- **Mapillary / PlantNet do not work** — those services may be blocked in your
+  region; configure a proxy in Settings.
+- **No GPU** — the app installs the CPU build of PyTorch; analysis is slower but
+  works.
+- **Windows/macOS** — the installer and launchers are provided, but those
+  platforms are tested less than Linux. Please report issues.
 
 ## Structure
 
@@ -109,11 +160,13 @@ verifies SHA-256 and installs it with a backup for rollback.
 app.py            main window and navigation
 run.py            launcher
 install.py        dependency installer
+installer.py      one-file cross-platform installer
 core/             analysis: EXIF, geolocation, maps, sun, OCR, reports
 ui/               interface pages
-models/           model weights
+models/           bundled model heads
 tools/            helper scripts
 assets/           icons and visual assets
+docs/             screenshots and documentation
 ```
 
 ## License
@@ -134,9 +187,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-GRASINT produces probabilistic hypotheses, not guaranteed results. You are
-solely responsible for complying with applicable laws and with the terms of
-the services you use, and for how you use the results.
+GRASINT produces probabilistic hypotheses, not guaranteed results. Do not use
+it as the sole basis for legal, safety or financial decisions. You are solely
+responsible for complying with applicable laws, privacy rules and the terms of
+the services you use, and for how you use the results. Do not use the app to
+track, harass or identify people without their consent.
 
 ## Feedback
 
