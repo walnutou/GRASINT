@@ -424,33 +424,6 @@ def _round_rect(c, x0, y0, x1, y1, r, **kw):
     c.create_rectangle(x0, y0 + r, x1, y1 - r, **kw)
 
 
-class _Toggle:
-    def __init__(self, parent, var, bg):
-        import tkinter as tk
-        self.var = var
-        self.w, self.h = 46, 26
-        self.c = tk.Canvas(parent, width=self.w, height=self.h, bg=bg,
-                           highlightthickness=0, cursor="hand2")
-        self.c.bind("<Button-1>", self._click)
-        var.trace_add("write", lambda *_: self.draw())
-
-    def pack(self, **kw):
-        self.c.pack(**kw)
-
-    def _click(self, _e=None):
-        self.var.set(not self.var.get())
-
-    def draw(self):
-        p = _palette()
-        c = self.c
-        c.delete("all")
-        on = bool(self.var.get())
-        _round_rect(c, 1, 1, self.w - 1, self.h - 1, 12,
-                    fill=p["accent"] if on else "#cfcec8", outline="")
-        cx = self.w - 13 if on else 13
-        c.create_oval(cx - 9, 4, cx + 9, self.h - 4, fill="#ffffff", outline="")
-
-
 def gui():
     import tkinter as tk
     from tkinter import filedialog
