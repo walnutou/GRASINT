@@ -873,7 +873,9 @@ d.onclick=()=>{if(!running&&i<=step)show(i)};pager.appendChild(d)});
 const keys=document.getElementById('keys');
 KEYS.forEach(([id,label])=>{const d=document.createElement('div');
 d.innerHTML='<label>'+label+'</label><input class="field" id="'+id+'">';keys.appendChild(d)});
-document.getElementById('dir').value=localStorage.getItem('grasint_dir')||'';
+const dirEl=document.getElementById('dir');
+dirEl.value=localStorage.getItem('grasint_dir')||'';
+dirEl.addEventListener('change',()=>localStorage.setItem('grasint_dir',dirEl.value.trim()));
 function layout(){const kids=[...track.children];
 kids.forEach((p,i)=>{p.classList.toggle('cur',i===step);p.hidden=Math.abs(i-step)>1});
 const vw=document.querySelector('.viewport').clientWidth;
@@ -894,8 +896,9 @@ function show(i){step=i;layout();if(i===3&&!started)start()}
 function go(d){if(d>0){if(step===0)return show(1);if(step===1)return show(2);
 if(step===2)return show(3);if(step===3&&done)return openApp();}
 if(d<0&&step>0)show(step-1)}
-async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST'});const j=await r.json();
-if(j.path){document.getElementById('dir').value=j.path}}
+async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST',
+headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:dirEl.value})});
+const j=await r.json();if(j.path){dirEl.value=j.path;localStorage.setItem('grasint_dir',j.path)}}
 async function start(){started=true;running=true;done=false;layout();
 const body={dir:document.getElementById('dir').value,
 deps:document.getElementById('deps').classList.contains('on'),
@@ -914,9 +917,82 @@ document.getElementById('instTitle').textContent='Готово';
 document.getElementById('instLead').textContent='Приложение установлено.';
 document.getElementById('bar').style.width='100%'}layout()}
 async function openApp(){await fetch('/api/open',{method:'POST'});window.close()}
-fetch('/api/init').then(r=>r.json()).then(j=>{document.getElementById('dir').value=j.dir;
+fetch('/api/init').then(r=>r.json()).then(j=>{if(!dirEl.value)dirEl.value=j.dir;
 layout()});window.addEventListener('resize',layout);setTimeout(layout,50);
 </script></body></html>"""
+
+
+def _installer_dir_file() -> Path:
+    base = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
+    return base / "GRASINT" / "installer_dir"
+
+
+def saved_install_dir() -> str:
+    try:
+        return _installer_dir_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def remember_install_dir(dest: Path):
+    try:
+        f = _installer_dir_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(str(dest), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def pick_directory(initial: Path) -> str:
+    """Системный диалог выбора папки. Возвращает путь или пустую строку."""
+    start = initial if initial.is_dir() else (initial.parent if initial.parent.is_dir() else Path.home())
+    if sys.platform == "win32":
+        ps = ("Add-Type -AssemblyName System.Windows.Forms;"
+              "$d=New-Object System.Windows.Forms.FolderBrowserDialog;"
+              f"$d.SelectedPath='{start}';"
+              "if($d.ShowDialog() -eq 'OK'){[Console]::Write($d.SelectedPath)}")
+        try:
+            r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps],
+                               capture_output=True, text=True, timeout=900)
+            return r.stdout.strip()
+        except Exception:  # noqa: BLE001
+            return ""
+    if sys.platform == "darwin":
+        script = ("POSIX path of (choose folder with prompt \"Куда установить GRASINT\" "
+                  f"default location POSIX file \"{start}\")")
+        try:
+            r = subprocess.run(["osascript", "-e", script],
+                               capture_output=True, text=True, timeout=900)
+            return r.stdout.strip().rstrip("/") if r.returncode == 0 else ""
+        except Exception:  # noqa: BLE001
+            return ""
+    for cmd in (["zenity", "--file-selection", "--directory",
+                 "--title=Куда установить GRASINT", f"--filename={start}/"],
+                ["kdialog", "--getexistingdirectory", str(start)]):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+            if r.returncode == 0 and r.stdout.strip():
+                return r.stdout.strip()
+            if r.returncode == 0:
+                return ""
+            if "not found" in (r.stderr or "").lower():
+                continue
+            return ""
+        except FileNotFoundError:
+            continue
+        except Exception:  # noqa: BLE001
+            return ""
+    # последний вариант — Tk в отдельном процессе, чтобы не трогать поток сервера
+    code = ("import tkinter as tk\n"
+            "from tkinter import filedialog\n"
+            "r=tk.Tk(); r.withdraw(); r.attributes('-topmost', True)\n"
+            f"p=filedialog.askdirectory(initialdir={str(start)!r})\n"
+            "print(p or '')\n")
+    try:
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=900)
+        return r.stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 class _WebState:
@@ -955,7 +1031,7 @@ def run_web():
                 self.end_headers()
                 self.wfile.write(data)
             elif self.path == "/api/init":
-                self._json({"dir": home})
+                self._json({"dir": saved_install_dir() or home})
             elif self.path == "/api/state":
                 self._json({"log": st.log[-400:], "running": st.running,
                             "done": st.done, "progress": st.progress})
@@ -969,23 +1045,23 @@ def run_web():
             except ValueError:
                 body = {}
             if self.path == "/api/pickdir":
-                try:
-                    import tkinter as tk
-                    from tkinter import filedialog
-                    r = tk.Tk(); r.withdraw()
-                    path = filedialog.askdirectory(initialdir=Path.home())
-                    r.destroy()
-                    return self._json({"path": path or ""})
-                except Exception as e:  # noqa: BLE001
-                    return self._json({"path": "", "error": str(e)})
+                cur = Path(str(body.get("dir") or home)).expanduser()
+                path = pick_directory(cur)
+                return self._json({"path": path})
             if self.path == "/api/start":
-                dest = str(body.get("dir") or home).strip() or home
+                raw = str(body.get("dir") or "").strip() or home
+                p = Path(raw).expanduser()
+                if not p.is_absolute():
+                    p = Path.home() / p
+                dest = str(p)
+                remember_install_dir(p)
                 keys = body.get("keys") or {}
                 deps = bool(body.get("deps", True))
                 models = bool(body.get("models", True))
                 if st.running:
                     return self._json({"ok": False, "error": "уже идёт"})
                 st.running = True; st.done = False; st.log.clear(); st.progress = 2.0
+                st.log.append("Папка установки: " + str(Path(dest).expanduser()))
 
                 def work():
                     try:
