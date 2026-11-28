@@ -7,9 +7,11 @@ name = "grasint"
 description = "GRASINT — определение места съёмки по фото: EXIF, GeoCLIP, OSM, SunCalc"
 readme = "README.md"
 requires-python = ">=3.10"
+license = {text = "AGPL-3.0-or-later"}
 dynamic = ["version", "dependencies"]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
     "Environment :: X11 Applications",
     "Topic :: Scientific/Engineering :: GIS",
 ]
