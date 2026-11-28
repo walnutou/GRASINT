@@ -12,7 +12,7 @@ from core import ai_status, exif, history, logbus, netcfg, ocr, thermal, updates
 from core.legal import show_policy
 from core.paths import BASE_DIR, CACHE_DIR, HISTORY_DIR
 from core.version import __version__
-from . import brand
+from . import brand, icons
 from . import theme as T
 from .manual import EXAMPLES, EXAMPLES_INTRO, EXAMPLES_TIPS, MANUAL
 from .theme import C, PAD
@@ -70,14 +70,54 @@ TERRAIN_MANUAL = [
 ]
 
 
+SETTINGS_SECTIONS = [
+    ("perf", "Производительность", "settings"),
+    ("accent", "Цвет интерфейса", "sun"),
+    ("search", "Автоматизация поиска", "search"),
+    ("download", "Скачать для работы", "cloud"),
+    ("api", "Ключи API", "key"),
+    ("geoclip", "GeoCLIP: параметры", "analyze"),
+    ("exiftool", "ExifTool", "exif"),
+    ("text", "Автоматизация: надписи и адрес", "describe"),
+    ("privacy", "Данные и приватность", "shield"),
+    ("files", "Файлы приложения", "report"),
+    ("manual", "Инструкция", "map"),
+    ("terrain", "Terrain: как пользоваться", "terrain"),
+    ("examples", "Примеры: как отметить тень и солнце", "sun"),
+]
+SETTINGS_BY_KEY = {key: (title, icon_name) for key, title, icon_name in SETTINGS_SECTIONS}
+SECTION_KEY_BY_TITLE = {title: key for key, title, _icon in SETTINGS_SECTIONS}
+
+
 class SettingsPage(T.Page):
     def __init__(self, master, app):
         super().__init__(master, app)
-        b, cfg = self.body, app.cfg
+        cfg = app.cfg
         self._api_fields = {}
         self._model_buttons = {}
-        self._cards = []
-        T.title(b, "Настройки")
+        self._section_cards = {}
+        self._current_detail = None
+
+        self.home_view = ctk.CTkFrame(self.body, fg_color="transparent")
+        self.detail_view = ctk.CTkFrame(self.body, fg_color="transparent")
+
+        self.detail_bar = ctk.CTkFrame(self.detail_view, fg_color=C["chrome"], height=52, corner_radius=0)
+        self.detail_bar.pack(side="top", fill="x")
+        self.detail_bar.pack_propagate(False)
+        self.detail_back = ctk.CTkButton(
+            self.detail_bar, text="←", width=46, height=36, corner_radius=6,
+            fg_color="transparent", hover_color=C["surface2"], text_color=C["text"],
+            font=T.font(18), command=self._show_home)
+        self.detail_back.pack(side="left", padx=(12, 2), pady=8)
+        self.detail_title = T.label(self.detail_bar, "", 15, weight="bold")
+        self.detail_title.pack(side="left", padx=6)
+        self.detail_close = ctk.CTkButton(
+            self.detail_bar, text="×", width=42, height=36, corner_radius=6,
+            fg_color="transparent", hover_color=C["surface2"], text_color=C["mute"],
+            font=T.font(20), command=self._show_home)
+        self.detail_close.pack(side="right", padx=10, pady=8)
+
+        b = self.detail_view
 
         # =========================================================
         # 1. ПРОИЗВОДИТЕЛЬНОСТЬ
@@ -429,80 +469,105 @@ class SettingsPage(T.Page):
         T.muted(body, EXAMPLES_TIPS, 12, wraplength=704, justify="left").pack(anchor="w", padx=18, pady=(10, 0))
 
         self._build_home()
+        self.home_view.pack(fill="both", expand=True)
         self.after(100, self.render)
 
     # =========================================================
     # ХЕЛПЕР: сворачивающаяся секция
     # =========================================================
     
-    GROUPS = [
-        ("Основное", ["Производительность", "Цвет интерфейса"]),
-        ("Поиск и модели", ["Автоматизация поиска", "Скачать для работы", "Ключи API",
-                            "GeoCLIP: параметры", "ExifTool", "Автоматизация: надписи и адрес"]),
-        ("Данные", ["Данные и приватность", "Файлы приложения"]),
-        ("Справка", ["Инструкция", "Terrain: как пользоваться",
-                     "Примеры: как отметить тень и солнце"]),
+    SECTION_GROUPS = [
+        ("ОСНОВНОЕ", ["perf", "accent"]),
+        ("ПОИСК И МОДЕЛИ", ["search", "download", "api", "geoclip", "exiftool", "text"]),
+        ("ДАННЫЕ", ["privacy", "files"]),
+        ("СПРАВКА", ["manual", "terrain", "examples"]),
     ]
 
-    def _build_home(self):
-        """Двухуровневые настройки: список разделов, внутри — карточки с «Назад»."""
-        for card, _title in self._cards:
-            card.pack_forget()
-        self.home = ctk.CTkFrame(self.body, fg_color="transparent")
-        self.back_bar = ctk.CTkFrame(self.body, fg_color="transparent")
-        self.back_btn = T.button(self.back_bar, "‹", self._show_home, "quiet", width=36, height=34)
-        self.back_btn.pack(side="left")
-        self.group_lbl = T.label(self.back_bar, "", 16, C["text"], weight="bold")
-        self.group_lbl.pack(side="left", padx=(10, 0))
-        titles = {t for _c, t in self._cards}
-        used = {t for _n, ts in self.GROUPS for t in ts}
-        groups = list(self.GROUPS)
-        rest = [t for _c, t in self._cards if t not in used]
-        if rest:
-            groups.append(("Прочее", rest))
-        for name, ts in groups:
-            rows = [t for t in ts if t in titles]
-            if not rows:
-                continue
-            block = ctk.CTkFrame(self.home, fg_color="transparent")
-            block.pack(fill="x", padx=PAD, pady=(0, 10))
-            T.muted(block, name.upper(), 9).pack(anchor="w", padx=4, pady=(0, 4))
-            card = T.card(block)
-            card.pack(fill="x")
-            for i, title in enumerate(rows):
-                btn = ctk.CTkButton(card, text=f"{title}   ›", anchor="w", height=42,
-                                    fg_color="transparent", hover_color=C["card2"],
-                                    text_color=C["text"], font=T.font(13),
-                                    command=lambda t=title: self._show_section(t))
-                btn.pack(fill="x", padx=8)
-                if i < len(rows) - 1:
-                    ctk.CTkFrame(card, height=1, fg_color=C["line_soft"]).pack(fill="x", padx=14)
-        self.home.pack(fill="both", expand=True)
+    def _row_value(self, key):
+        c = self.app.cfg
+        if key == "perf":
+            return f"порог {c.get('thermal_limit', 90)}°" + ("" if c.get("thermal_on", True) else ", пауза выкл")
+        if key == "accent":
+            return {"olive": "Олива", "steel": "Сталь", "amber": "Янтарь",
+                    "copper": "Медь", "mono": "Графит"}.get(c.get("accent"), "Олива")
+        if key == "search":
+            keys = ("prefer_russia", "tz_card", "terrain_check", "gps_check", "scan_on", "hide_bad", "ws_street_only")
+            return f"{sum(1 for k in keys if c.get(k, True))} из {len(keys)}"
+        if key == "api":
+            keys = ("mapillary_token", "windy_key", "plantnet_key", "ocr_space_key",
+                    "opensky_user", "aisstream_key")
+            return f"{sum(1 for k in keys if str(c.get(k) or '').strip())} из {len(keys)}"
+        if key == "geoclip":
+            return str(c.get("device") or "cpu")
+        if key == "privacy":
+            return "история вкл" if c.get("keep_history", True) else "история выкл"
+        return ""
 
-    def _show_section(self, title):
-        """Открыть одну секцию настроек, как отдельный экран в Telegram."""
-        self.home.pack_forget()
-        for card, _t in self._cards:
-            card.pack_forget()
-        self.back_bar.pack(fill="x", padx=PAD, pady=(0, 8))
-        self.group_lbl.configure(text=title)
-        for card, t in self._cards:
-            if t == title:
-                card.pack(fill="x", padx=PAD, pady=(0, 12))
-                body = getattr(card, "_body", None)
-                if body is not None and not body.winfo_manager():
-                    card._toggle()
-                break
+    def _build_home(self):
+        for w in self.home_view.winfo_children():
+            w.destroy()
+        T.title(self.home_view, "Настройки", "Выберите раздел — откроется отдельная страница.")
+        for group, keys in self.SECTION_GROUPS:
+            T.dim(self.home_view, group, 8, mono=True).pack(anchor="w", padx=(PAD + 4, 0), pady=(8, 3))
+            card = T.card(self.home_view)
+            card.pack(fill="x", padx=PAD, pady=(0, 10))
+            rows = [k for k in keys if k in self._section_cards]
+            for i, key in enumerate(rows):
+                title, icon_name = SETTINGS_BY_KEY[key]
+                row = ctk.CTkFrame(card, fg_color="transparent", height=52, corner_radius=0)
+                row.pack(fill="x")
+                row.pack_propagate(False)
+                img = icons.icon(icon_name, 18, C["mute"])
+                if img:
+                    ctk.CTkLabel(row, text="", image=img, width=24).pack(side="left", padx=(16, 12))
+                else:
+                    ctk.CTkFrame(row, width=24, fg_color="transparent").pack(side="left", padx=(16, 12))
+                lbl = T.label(row, title, 13)
+                lbl.pack(side="left")
+                value = T.label(row, self._row_value(key), 11, C["mute"])
+                value.pack(side="right", padx=(8, 10))
+                chevron = T.label(row, "›", 18, C["mute"], width=18)
+                chevron.pack(side="right", padx=(0, 12))
+                for w in (row, lbl, value, chevron):
+                    w.configure(cursor="hand2")
+                    w.bind("<Button-1>", lambda _e, k=key: self._open_detail(k))
+                    w.bind("<Enter>", lambda _e, r=row: r.configure(fg_color=C["surface2"]))
+                    w.bind("<Leave>", lambda _e, r=row: r.configure(fg_color="transparent"))
+                if i < len(rows) - 1:
+                    ctk.CTkFrame(card, height=1, fg_color=C["line_soft"]).pack(fill="x", padx=16)
+
+    def _open_detail(self, key):
+        meta = SETTINGS_BY_KEY.get(key)
+        card = self._section_cards.get(key)
+        if not meta or card is None:
+            return
+        self._current_detail = key
+        self.detail_title.configure(text=meta[0])
+        self.home_view.pack_forget()
+        self.detail_view.pack(fill="both", expand=True)
+        for _k, c in self._section_cards.items():
+            c.pack_forget()
+            try:
+                c._head.pack(fill="x", padx=18, pady=(8, 4))
+            except Exception:  # noqa: BLE001
+                pass
+        card.pack(fill="x", padx=PAD, pady=(8, 12))
         try:
-            self.sf._parent_canvas.yview_moveto(0)
+            card._head.pack_forget()
         except Exception:  # noqa: BLE001
             pass
+        if not card._body.winfo_manager():
+            card._body.pack(fill="x", pady=(0, 14))
+        self._scroll_top()
 
     def _show_home(self):
-        for card, _t in self._cards:
-            card.pack_forget()
-        self.back_bar.pack_forget()
-        self.home.pack(fill="both", expand=True)
+        self._current_detail = None
+        self.detail_view.pack_forget()
+        self._build_home()
+        self.home_view.pack(fill="both", expand=True)
+        self._scroll_top()
+
+    def _scroll_top(self):
         try:
             self.sf._parent_canvas.yview_moveto(0)
         except Exception:  # noqa: BLE001
@@ -536,6 +601,7 @@ class SettingsPage(T.Page):
 
         card._toggle = toggle
         card._body = body
+        card._head = head
         for w in (head, lbl, arrow):
             w.bind("<Button-1>", toggle)
             try:
@@ -545,8 +611,9 @@ class SettingsPage(T.Page):
 
         if default_open:
             body.pack(fill="x", pady=(0, 14))
-        if hasattr(self, "_cards"):
-            self._cards.append((card, title))
+        key = SECTION_KEY_BY_TITLE.get(title)
+        if key and hasattr(self, "_section_cards"):
+            self._section_cards[key] = card
         return card, body
 
     # =========================================================
