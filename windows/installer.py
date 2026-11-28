@@ -372,6 +372,10 @@ def ensure_deps(dest: Path, python_cmd, log=log):
 def make_ico(dest: Path, venv_py: Path):
     png = dest / "assets" / "grasint_icon.png"
     ico = dest / "assets" / "grasint.ico"
+    # Готовый .ico уже содержит отдельно прорисованные 16–64 px: не
+    # пересобираем его из одного PNG, иначе мелкий значок снова мылится.
+    if ico.is_file() and ico.stat().st_size > 1024:
+        return ico
     if not png.is_file():
         return None
     code = ("from PIL import Image; im=Image.open(r'%s').convert('RGBA'); "
