@@ -35,6 +35,15 @@ GRASINT не обещает «найти место по одному клику
 
 ## Установка
 
+Установщик (Linux):
+
+```bash
+./install.sh              # окно установки
+./install.sh --silent --dir ~/GRASINT
+```
+
+Или вручную:
+
 ```bash
 git clone https://github.com/ВАШ_АККАУНТ/GRASINT.git
 cd GRASINT
