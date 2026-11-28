@@ -43,8 +43,18 @@ KEYS = [
 
 
 def config_path() -> Path:
-    root = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
+    if sys.platform == "win32":
+        root = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
+    elif sys.platform == "darwin":
+        root = Path.home() / "Library" / "Application Support"
+    else:
+        root = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config"))
     return root / "GRASINT" / "config.json"
+
+
+def venv_python(dest: Path) -> Path:
+    win = sys.platform == "win32"
+    return dest / ".venv" / ("Scripts/python.exe" if win else "bin/python")
 
 
 def save_keys(values: dict):
@@ -157,18 +167,77 @@ def fetch_release(repo: str, log, api: str = DEFAULT_API):
 
 
 def make_launcher(dest: Path, python: str):
+    app = dest / "app.py"
+    if sys.platform == "win32":
+        pyw = Path(python).with_name("pythonw.exe")
+        exe = pyw if pyw.is_file() else Path(python)
+        launcher = dest / "launcher.bat"
+        launcher.write_text(
+            "@echo off\r\n"
+            f'"{exe}" "{app}" %*\r\n', encoding="utf-8")
+        return launcher
+    if sys.platform == "darwin":
+        launcher = dest / "launcher.command"
+        launcher.write_text(
+            "#!/bin/sh\n"
+            f'cd "{dest}"\n'
+            f'exec "{python}" "{app}" "$@"\n', encoding="utf-8")
+        launcher.chmod(0o755)
+        return launcher
     launcher = dest / "launcher"
     launcher.write_text(
         "#!/bin/sh\n"
-        f"exec \"{python}\" \"{dest / 'app.py'}\" \"$@\"\n", encoding="utf-8")
+        f'exec "{python}" "{app}" "$@"\n', encoding="utf-8")
     launcher.chmod(0o755)
     return launcher
 
 
 def make_shortcut(launcher: Path, dest: Path):
+    icon = dest / "assets" / "grasint_icon.png"
+    if sys.platform == "win32":
+        start = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming"))
+        start = start / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+        start.mkdir(parents=True, exist_ok=True)
+        lnk = start / "GRASINT.lnk"
+        ps = (
+            "$w=New-Object -ComObject WScript.Shell;"
+            f"$s=$w.CreateShortcut('{lnk}');"
+            f"$s.TargetPath='{launcher}';"
+            f"$s.WorkingDirectory='{dest}';"
+            + (f"$s.IconLocation='{icon}';" if icon.is_file() else "")
+            + "$s.Save()")
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                           check=True, capture_output=True, timeout=30)
+            return lnk
+        except Exception:  # noqa: BLE001 — запасной вариант: .bat в меню «Пуск»
+            fallback = start / "GRASINT.bat"
+            fallback.write_text(f'@echo off\r\nstart "" "{launcher}"\r\n', encoding="utf-8")
+            return fallback
+    if sys.platform == "darwin":
+        apps = Path.home() / "Applications"
+        bundle = apps / "GRASINT.app"
+        macos = bundle / "Contents" / "MacOS"
+        macos.mkdir(parents=True, exist_ok=True)
+        exe = macos / "GRASINT"
+        exe.write_text(
+            "#!/bin/sh\n"
+            f'cd "{dest}"\n'
+            f'exec "{launcher}"\n', encoding="utf-8")
+        exe.chmod(0o755)
+        (bundle / "Contents" / "Info.plist").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+            '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+            '<plist version="1.0"><dict>'
+            '<key>CFBundleName</key><string>GRASINT</string>'
+            '<key>CFBundleExecutable</key><string>GRASINT</string>'
+            '<key>CFBundleIdentifier</key><string>org.grasint.app</string>'
+            '<key>CFBundlePackageType</key><string>APPL</string>'
+            '</dict></plist>\n', encoding="utf-8")
+        return bundle
     apps = Path.home() / ".local" / "share" / "applications"
     apps.mkdir(parents=True, exist_ok=True)
-    icon = dest / "assets" / "grasint_icon.png"
     entry = (
         "[Desktop Entry]\nType=Application\nVersion=1.0\nName=GRASINT\n"
         "Comment=Определение места съёмки по фото\n"
@@ -183,12 +252,28 @@ def make_shortcut(launcher: Path, dest: Path):
 
 def ensure_deps(dest: Path, log):
     """install.py сам создаёт .venv, ставит PyTorch CPU, библиотеки и EasyOCR."""
-    py = dest / ".venv" / "bin" / "python"
+    py = venv_python(dest)
     log("Создаю окружение и ставлю зависимости (долго, один раз)…")
     rc = subprocess.run([sys.executable, str(dest / "install.py")], cwd=str(dest)).returncode
     if rc != 0 or not py.exists():
         raise SystemExit("Не удалось поставить зависимости. Запустите install.py вручную.")
     return str(py)
+
+
+def check_tools(log):
+    missing = [name for name in ("exiftool", "ffmpeg") if not shutil.which(name)]
+    if missing:
+        log("Не найдены системные программы: " + ", ".join(missing))
+        log("Поставьте их и добавьте в PATH — часть функций без них не работает.")
+
+
+def launch_app(launcher: Path):
+    if sys.platform == "win32":
+        subprocess.Popen([str(launcher)], shell=True)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(launcher)])
+    else:
+        subprocess.Popen([str(launcher)], start_new_session=True)
 
 
 def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=False,
@@ -209,7 +294,7 @@ def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=Fal
             shutil.rmtree(tmp, ignore_errors=True)
 
     if venv:
-        python = str(Path(venv).expanduser().resolve() / "bin" / "python")
+        python = str(Path(venv).expanduser().resolve() / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python"))
         if not Path(python).is_file():
             raise SystemExit(f"Нет python в venv: {python}")
     elif skip_deps:
@@ -219,6 +304,7 @@ def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=Fal
 
     if models:
         download_models(dest, python, log)
+    check_tools(log)
     launcher = make_launcher(dest, python)
     if shortcut:
         try:
@@ -328,8 +414,7 @@ def keys_window(root, launcher):
             save_keys({k: v.get() for k, v in vars_.items()})
         top.destroy()
         root.destroy()
-        import subprocess as sp
-        sp.Popen([str(launcher)], start_new_session=True)
+        launch_app(Path(launcher))
 
     row = tk.Frame(top, bg="#14171c"); row.pack(fill="x", padx=20, pady=(0, 16))
     tk.Button(row, text="Пропустить", command=lambda: finish(False), bg="#2a313a",
