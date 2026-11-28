@@ -163,7 +163,7 @@ class InfraPage(T.Page):
         self.results = ctk.CTkScrollableFrame(self.body, fg_color="transparent", height=420,
                                                scrollbar_button_color=C["line"],
                                                scrollbar_button_hover_color=C["idle"])
-        self.results.pack(fill="x", padx=PAD, pady=(0, 24))
+        self.results.pack_forget()
         if self.kind != "rail":
             self.det_btn.pack_forget()
             self.det_card.pack_forget()
@@ -218,6 +218,7 @@ class InfraPage(T.Page):
         self.radius.insert(0, radius)
         self.vision.configure(text="подсказка по фото, не координаты"
                               if kind == "road" else "подскажет тип пути")
+        self.results.pack_forget()
         for w in self.results.winfo_children():
             w.destroy()
         self.rows = []
@@ -564,6 +565,7 @@ class InfraPage(T.Page):
         self.stop.configure(state="normal")
         self.prog.set(0)
         self.status.configure(text="Запрашиваю OpenStreetMap…")
+        self.results.pack_forget()
         for w in self.results.winfo_children():
             w.destroy()
         threading.Thread(target=self._work, args=(lat, lon, radius, self.preset.get(), self.cancel),
@@ -601,8 +603,10 @@ class InfraPage(T.Page):
         for w in self.results.winfo_children():
             w.destroy()
         if not rows:
-            T.muted(self.results, "Ничего не найдено. Увеличьте радиус.", 12).pack(anchor="w", pady=8)
+            self.results.pack_forget()
             return
+        if not self.results.winfo_manager():
+            self.results.pack(fill="x", padx=PAD, pady=(0, 24))
         cols = 2 if (self.results.winfo_width() or 900) >= 820 else 1
         for i in range(cols):
             self.results.grid_columnconfigure(i, weight=1, uniform="res")

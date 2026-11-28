@@ -104,29 +104,6 @@ class TerrainPage(T.Page):
         T.label(c0t, "Местность по фото", 14, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
         self.blocks["tr"] = _Block(c0t, self, "tr", "Определить местность")
 
-        # ---- растения ----
-        c0p = T.card(self.body)
-        c0p.pack(fill="x", padx=PAD, pady=(0, 12))
-        hp = ctk.CTkFrame(c0p, fg_color="transparent")
-        hp.pack(fill="x", padx=18, pady=(14, 2))
-        T.label(hp, "Растения", 14, weight="bold").pack(side="left")
-        T.button(hp, "Справочник и ареалы", lambda: self.app.goto("plants"),
-                 "quiet", width=190).pack(side="right")
-        rp = ctk.CTkFrame(c0p, fg_color="transparent")
-        rp.pack(fill="x", padx=18, pady=(4, 4))
-        self.plant_q = ctk.StringVar()
-        self.plant_q.trace_add("write", lambda *_: self._plant_filter())
-        pq = T.entry(rp, 420, textvariable=self.plant_q, placeholder_text="поиск по названию или латыни…")
-        inputs.name(pq, max_len=40)
-        pq.pack(side="left")
-        T.button(rp, "Снять", self._plant_clear, "quiet", width=80).pack(side="left", padx=8)
-        self.plant_active = T.muted(c0p, "", 12, wraplength=760)
-        self.plant_active.pack(anchor="w", padx=18, pady=(0, 4))
-        self.plant_list = ctk.CTkScrollableFrame(c0p, fg_color="transparent", height=170,
-                                                 scrollbar_button_color=C["line"],
-                                                 scrollbar_button_hover_color=C["idle"])
-        self.plant_list.pack(fill="x", padx=18, pady=(0, 12))
-        self._plant_filter()
 
         # ---- где ----
         c1 = T.card(self.body)

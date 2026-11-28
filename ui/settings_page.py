@@ -199,31 +199,20 @@ class SettingsPage(T.Page):
 
         T.label(body, "Модели", 13, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
         r_nn = ctk.CTkFrame(body, fg_color="transparent")
-        r_nn.pack(anchor="w", padx=18, pady=(6, 4))
+        r_nn.pack(fill="x", padx=18, pady=(6, 4))
+        for c in range(2):
+            r_nn.grid_columnconfigure(c, weight=1, uniform="models")
         self.nn_btns = []
-        for txt, which, w in (("Определение координат", "geoclip", 170), ("Похожие места (поиск)", "megaloc", 170),
-                              ("Спутниковые снимки", "georsclip", 190),
-                              ("Распознавание текста", "easyocr", 250)):
-            b_ = T.button(r_nn, txt, lambda k=which: self._download_model(k), "ghost", width=w)
-            b_.pack(side="left", padx=(0, 8))
+        items = [("Определение координат", "geoclip"), ("Похожие места (поиск)", "megaloc"),
+                 ("Спутниковые снимки", "georsclip"), ("Распознавание текста", "easyocr"),
+                 ("Растения и объекты", "plants_ai"), ("Горы и вода", "seg"),
+                 ("Объекты на фото", "owl"), ("Погода и сезон", "weather"),
+                 ("Известные вершины", "peaks")]
+        for i, (txt, which) in enumerate(items):
+            b_ = T.button(r_nn, txt, lambda k=which: self._download_model(k), "ghost", width=100)
+            b_.grid(row=i // 2, column=i % 2, sticky="ew", padx=(0, 8), pady=3)
             self.nn_btns.append(b_)
             self._model_buttons[which] = b_
-        r_nn2 = ctk.CTkFrame(body, fg_color="transparent")
-        r_nn2.pack(anchor="w", padx=18, pady=(0, 4))
-        for txt, which, w in (("Растения и объекты", "plants_ai", 340),
-                              ("Горы и вода", "seg", 330),
-                              ("Объекты на фото", "owl", 260),
-                              ("Погода и сезон", "weather", 300)):
-            b_ = T.button(r_nn2, txt, lambda k=which: self._download_model(k), "ghost", width=w)
-            b_.pack(side="left", padx=(0, 8))
-            self.nn_btns.append(b_)
-            self._model_buttons[which] = b_
-        r_nn3 = ctk.CTkFrame(body, fg_color="transparent")
-        r_nn3.pack(anchor="w", padx=18, pady=(0, 4))
-        b_ = T.button(r_nn3, "Известные вершины", lambda: self._download_model("peaks"), "ghost", width=330)
-        b_.pack(side="left")
-        self.nn_btns.append(b_)
-        self._model_buttons["peaks"] = b_
         self.nn_prog = T.progress(body, 420)
         self.nn_prog.set(0)
         self.nn_stat = T.muted(body, "", 12, wraplength=780)
@@ -1017,7 +1006,7 @@ class SettingsPage(T.Page):
             self.upd_install.configure(text=f"Обновиться до v{body['version']}")
             self.upd_install.pack(side="left", padx=8)
         else:
-            self.upd_stat.configure(text="Обновлений нет. Проверка идёт по адресу из настроек.",
+            self.upd_stat.configure(text="Обновлений нет.",
                                     text_color=C["mute"])
             self.upd_install.pack_forget()
 
