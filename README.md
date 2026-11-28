@@ -73,13 +73,13 @@ so updates do not overwrite them.
 ### Headless install
 
 ```bash
-python3 installer.py --silent --repo walnutu/GRASINT --dir ~/GRASINT
+python3 installer.py --silent --repo walnutou/GRASINT --dir ~/GRASINT
 ```
 
 ### Manual install from source
 
 ```bash
-git clone https://github.com/walnutu/GRASINT.git
+git clone https://github.com/walnutou/GRASINT.git
 cd GRASINT
 python3 install.py
 python3 run.py
@@ -143,7 +143,7 @@ SHA-256 and installs it with a backup for rollback.
 ## Troubleshooting
 
 - **The installer cannot download the release** — check the internet connection
-  and that `walnutu/GRASINT` is reachable; use `--repo owner/name` for a fork.
+  and that `walnutou/GRASINT` is reachable; use `--repo owner/name` for a fork.
 - **Model download fails** — rerun the installer or use
   **Settings → Download for work**; models are cached and only missing ones are
   fetched.

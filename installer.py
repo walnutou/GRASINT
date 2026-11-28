@@ -26,7 +26,7 @@ from pathlib import Path
 
 APP = "GRASINT"
 SRC = Path(__file__).resolve().parent
-DEFAULT_REPO = os.environ.get("GRASINT_REPO", "walnutu/GRASINT")
+DEFAULT_REPO = os.environ.get("GRASINT_REPO", "walnutou/GRASINT")
 DEFAULT_API = "https://api.github.com"
 SKIP = {".git", ".venv", ".opencode", "__pycache__", "cache", "history", "logs",
         "reports", "dist", "build", ".ruff_cache"}

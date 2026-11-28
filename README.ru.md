@@ -73,13 +73,13 @@ Google Lens. Программа не следит за устройством, �
 ### Установка без окна
 
 ```bash
-python3 installer.py --silent --repo walnutu/GRASINT --dir ~/GRASINT
+python3 installer.py --silent --repo walnutou/GRASINT --dir ~/GRASINT
 ```
 
 ### Вручную из исходников
 
 ```bash
-git clone https://github.com/walnutu/GRASINT.git
+git clone https://github.com/walnutou/GRASINT.git
 cd GRASINT
 python3 install.py
 python3 run.py
@@ -143,7 +143,7 @@ SHA-256 и установит с резервной копией для отка
 ## Если что-то не работает
 
 - **Установщик не скачивает релиз** — проверьте интернет и доступ к
-  `walnutu/GRASINT`; для форка укажите `--repo владелец/имя`.
+  `walnutou/GRASINT`; для форка укажите `--repo владелец/имя`.
 - **Не качаются модели** — повторите установку или откройте
   **Настройки → Скачать для работы**; скачиваются только недостающие.
 - **Mapillary / PlantNet не работают** — сервис может быть заблокирован;
