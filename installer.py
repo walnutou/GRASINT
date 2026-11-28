@@ -351,6 +351,7 @@ class RoundField:
     """Поле ввода со скруглённым фоном."""
     def __init__(self, parent, tk, textvariable, bg, fill, fg, font, width=300, height=42, pad=11):
         self.tk = tk
+        self.fill = fill
         self.canvas = tk.Canvas(parent, width=width, height=height, bg=bg,
                                 highlightthickness=0)
         self.entry = tk.Entry(self.canvas, textvariable=textvariable, bg=fill, fg=fg,
@@ -366,7 +367,7 @@ class RoundField:
             self.canvas.delete("bg")
             _round_rect(self.canvas, 0, 0, w, self._h, 9, fill=self.canvas.cget("bg"),
                         outline="", tags="bg")
-            _round_rect(self.canvas, 0, 0, w, self._h, 9, fill="#1e2630", outline="", tags="bg2")
+            _round_rect(self.canvas, 0, 0, w, self._h, 9, fill=self.fill, outline="", tags="bg2")
             self.canvas.tag_lower("bg2"); self.canvas.tag_lower("bg")
             self.canvas.itemconfigure(self._win, width=max(20, w - 2 * self._pad))
         except Exception:  # noqa: BLE001
@@ -409,9 +410,9 @@ class RoundButton:
 
 
 def _palette():
-    return {"bg": "#0b0e12", "card": "#141a21", "line": "#2b3440", "text": "#eef2f6",
-            "mute": "#8f9aa5", "accent": "#a8bd82", "accent2": "#93a873",
-            "input": "#1e2630", "ghost": "#232c37"}
+    return {"bg": "#ecebe6", "card": "#fafaf8", "line": "#d9d8d2", "text": "#121211",
+            "mute": "#62625b", "accent": "#121211", "accent2": "#2f2f2b",
+            "input": "#f1f0ec", "ghost": "#e4e3dd"}
 
 
 def _round_rect(c, x0, y0, x1, y1, r, **kw):
@@ -445,7 +446,7 @@ class _Toggle:
         c.delete("all")
         on = bool(self.var.get())
         _round_rect(c, 1, 1, self.w - 1, self.h - 1, 12,
-                    fill=p["accent"] if on else "#39424e", outline="")
+                    fill=p["accent"] if on else "#cfcec8", outline="")
         cx = self.w - 13 if on else 13
         c.create_oval(cx - 9, 4, cx + 9, self.h - 4, fill="#ffffff", outline="")
 
@@ -472,29 +473,42 @@ def gui():
     font = ("Noto Sans", 10)
     bold = ("Noto Sans", 10, "bold")
 
-    head = tk.Frame(root, bg=P["bg"]); head.pack(fill="x", padx=30, pady=(22, 0))
+    head = tk.Frame(root, bg=P["bg"]); head.pack(fill="x", padx=30, pady=(20, 0))
     tk.Label(head, text="GRASINT", bg=P["bg"], fg=P["text"],
-             font=("DejaVu Sans", 21, "bold")).pack(side="left")
-    step_lbl = tk.Label(head, text="ШАГ 1 ИЗ 4", bg=P["bg"], fg=P["mute"],
-                        font=("DejaVu Sans Mono", 9))
-    step_lbl.pack(side="right")
+             font=("DejaVu Sans", 20, "bold")).pack(side="left", pady=(4, 0))
+    pager = tk.Frame(head, bg=P["bg"]); pager.pack(side="right")
+    PILLS = [("01", "Старт"), ("02", "Папка"), ("03", "Ключи"), ("04", "Установка")]
+    pill_ui = []
+    for n, (num, label) in enumerate(PILLS):
+        pill = tk.Frame(pager, bg=P["card"], highlightthickness=1,
+                        highlightbackground=P["line"])
+        pill.pack(side="left", padx=(6, 0))
+        nl = tk.Label(pill, text=num, bg=P["card"], fg=P["mute"],
+                      font=("DejaVu Sans Mono", 8, "bold"))
+        nl.pack(side="left", padx=(9, 4), pady=6)
+        tl = tk.Label(pill, text=label, bg=P["card"], fg=P["mute"],
+                      font=("Noto Sans", 9))
+        tl.pack(side="left", padx=(0, 9))
+        pill_ui.append((pill, nl, tl))
+        pill.bind("<Button-1>", lambda _e, n=n: go_to(n))
 
-    prog = tk.Canvas(root, height=6, bg=P["bg"], highlightthickness=0)
-    prog.pack(fill="x", padx=30, pady=(12, 10))
-
-    body = tk.Frame(root, bg=P["bg"])
-    body.pack(fill="both", expand=True, padx=30)
+    body = tk.Frame(root, bg=P["bg"], height=400)
+    body.pack(fill="both", expand=True, padx=30, pady=(16, 0))
+    body.pack_propagate(False)
     pages = {}
+    anim = {"busy": False}
 
-    def new_page(key):
+    def new_page(key, num="01"):
         f = tk.Frame(body, bg=P["bg"])
         pages[key] = f
+        tk.Label(f, text=num, bg=P["bg"], fg="#e2e1db",
+                 font=("DejaVu Sans", 72, "bold")).place(relx=1.0, x=-6, y=-26, anchor="ne")
         return f
 
     # --- шаг 1: приветствие ---
-    p0 = new_page("welcome")
+    p0 = new_page("welcome", "01")
     tk.Label(p0, text="Установка GRASINT", bg=P["bg"], fg=P["text"],
-             font=("DejaVu Sans", 24, "bold")).pack(anchor="w", pady=(30, 8))
+             font=("DejaVu Sans", 30)).pack(anchor="w", pady=(26, 8))
     tk.Label(p0, text="Определение места съёмки по фотографии.", bg=P["bg"],
              fg=P["mute"], font=("Noto Sans", 12)).pack(anchor="w")
     card = RoundedCard(p0, tk, P["bg"], P["card"], P["line"])
@@ -507,9 +521,9 @@ def gui():
                  font=font, anchor="w").pack(anchor="w", pady=3)
 
     # --- шаг 2: папка и опции ---
-    p1 = new_page("folder")
+    p1 = new_page("folder", "02")
     tk.Label(p1, text="Куда установить", bg=P["bg"], fg=P["text"],
-             font=("DejaVu Sans", 20, "bold")).pack(anchor="w", pady=(24, 8))
+             font=("DejaVu Sans", 26)).pack(anchor="w", pady=(20, 8))
     dest_var = tk.StringVar(value=str(Path.home() / "GRASINT"))
     fld = RoundField(p1, tk, dest_var, P["bg"], P["input"], P["text"], font, width=520, height=44)
     fld.entry.bind("<Return>", lambda _e: go(1))
@@ -536,9 +550,9 @@ def gui():
     option("Веса моделей", "9 компонентов, ~7 ГБ, только отсутствующие", models_var)
 
     # --- шаг 3: ключи ---
-    p2 = new_page("keys")
+    p2 = new_page("keys", "03")
     tk.Label(p2, text="Ключи API", bg=P["bg"], fg=P["text"],
-             font=("DejaVu Sans", 20, "bold")).pack(anchor="w", pady=(22, 2))
+             font=("DejaVu Sans", 26)).pack(anchor="w", pady=(18, 2))
     tk.Label(p2, text="Необязательно. Пустое поле — ключ не сохраняется.",
              bg=P["bg"], fg=P["mute"], font=font).pack(anchor="w", pady=(0, 8))
     kc = RoundedCard(p2, tk, P["bg"], P["card"], P["line"])
@@ -564,12 +578,12 @@ def gui():
                  if i < len(key_entries) - 1 else (lambda _e: go(1)))
 
     # --- шаг 4: установка ---
-    p3 = new_page("install")
+    p3 = new_page("install", "04")
     tk.Label(p3, text="Установка", bg=P["bg"], fg=P["text"],
-             font=("DejaVu Sans", 20, "bold")).pack(anchor="w", pady=(24, 6))
+             font=("DejaVu Sans", 26)).pack(anchor="w", pady=(20, 6))
     stat = tk.Label(p3, text="", bg=P["bg"], fg=P["mute"], font=font, anchor="w")
     stat.pack(fill="x")
-    logbox = tk.Text(p3, height=11, bg="#0b0e12", fg="#9aa3ad", relief="flat",
+    logbox = tk.Text(p3, height=11, bg="#f1f0ec", fg="#62625b", relief="flat",
                      font=("DejaVu Sans Mono", 9), padx=10, pady=8)
     logbox.pack(fill="both", expand=True, pady=(6, 0))
     logbox.configure(state="disabled")
@@ -588,24 +602,41 @@ def gui():
     back = RoundButton(foot, tk, "Назад", lambda: go(-1), P["ghost"], P["text"],
                        P["line"], width=110, height=42, font=font)
     back.pack(side="left")
-    nxt = RoundButton(foot, tk, "Далее", lambda: go(1), P["accent"], "#0b0d12",
+    nxt = RoundButton(foot, tk, "Далее", lambda: go(1), P["accent"], P["card"],
                       P["accent2"], width=190, height=42, font=("Noto Sans", 11, "bold"))
     nxt.pack(side="right")
 
-    def draw_progress():
-        w = max(100, prog.winfo_width())
-        prog.delete("all")
-        _round_rect(prog, 0, 1, w, 5, 2, fill="#242c36", outline="")
-        frac = (state["step"] + 1) / 4
-        if frac > 0:
-            _round_rect(prog, 0, 1, max(6, w * frac), 5, 2, fill=P["accent"], outline="")
+    keys_order = ("welcome", "folder", "keys", "install")
 
-    def show(i):
+    def paint_pills(i):
+        for n, (pill, nl, tl) in enumerate(pill_ui):
+            if n < i:
+                pill.configure(bg=P["bg"], highlightbackground=P["accent"])
+                nl.configure(text="✓", bg=P["bg"], fg=P["accent"])
+                tl.pack_forget()
+            elif n == i:
+                pill.configure(bg=P["accent"], highlightbackground=P["accent"])
+                nl.configure(text=PILLS[n][0], bg=P["accent"], fg=P["card"])
+                tl.configure(bg=P["accent"], fg=P["card"])
+                if not tl.winfo_manager():
+                    tl.pack(side="left", padx=(0, 10))
+            else:
+                pill.configure(bg=P["bg"], highlightbackground=P["line"])
+                nl.configure(text=PILLS[n][0], bg=P["bg"], fg=P["mute"])
+                tl.pack_forget()
+
+    def show(i, animate=True):
+        if anim["busy"] and animate:
+            return
+        old_key = keys_order[state["step"]] if state.get("step") is not None else None
+        old = pages.get(old_key)
+        new = pages[keys_order[i]]
+        direction = 1 if (state.get("step") is None or i >= state.get("step", 0)) else -1
         for f in pages.values():
-            f.pack_forget()
-        pages[("welcome", "folder", "keys", "install")[i]].pack(fill="both", expand=True)
+            f.place_forget()
+        w = max(300, body.winfo_width() or 700)
         state["step"] = i
-        step_lbl.configure(text=f"ШАГ {i + 1} ИЗ 4")
+        paint_pills(i)
         back.configure(state="normal" if 0 < i < 3 else "disabled",
                        fill=P["ghost"] if 0 < i < 3 else P["card"])
         if i == 3:
@@ -617,7 +648,26 @@ def gui():
                 nxt.configure(text="Установить", fill=P["accent"], state="normal")
         else:
             nxt.configure(text="Далее", fill=P["accent"], state="normal")
-        draw_progress()
+        if old is not None and old is not new and animate:
+            anim["busy"] = True
+            old.place(x=0, y=0, relwidth=1, relheight=1)
+            new.place(x=direction * w, y=0, relwidth=1, relheight=1)
+            steps = 12
+            def tick(k=0):
+                k += 1
+                t = k / steps
+                e = 1 - (1 - t) ** 3
+                old.place_configure(x=-direction * w * e)
+                new.place_configure(x=direction * w * (1 - e))
+                if k < steps:
+                    root.after(16, tick)
+                else:
+                    old.place_forget()
+                    new.place(x=0, y=0, relwidth=1, relheight=1)
+                    anim["busy"] = False
+            root.after(16, tick)
+        else:
+            new.place(x=0, y=0, relwidth=1, relheight=1)
 
     def start_install():
         dest = Path(dest_var.get()).expanduser()
@@ -649,6 +699,12 @@ def gui():
 
         threading.Thread(target=work, daemon=True).start()
 
+    def go_to(i):
+        if anim["busy"] or state.get("running"):
+            return
+        if i <= state["step"] and pages.get(keys_order[i]) is not None:
+            show(i, animate=True)
+
     def go(delta):
         i = state["step"]
         if delta > 0:
@@ -668,14 +724,298 @@ def gui():
         elif delta < 0 and i > 0:
             show(i - 1)
 
-    prog.bind("<Configure>", lambda _e: draw_progress())
-    show(0)
+    show(0, animate=False)
     root.mainloop()
 
+
+
+WEB_HTML = r"""<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Установка GRASINT</title>
+<style>
+:root{--bg:#f3f2ec;--panel:#fffdf8;--ink:#1b1c18;--muted:#6b6d63;--accent:#6f7f4f;--accent-ink:#f7f6ef;
+--line:rgba(27,28,24,.14);--line2:rgba(27,28,24,.34);
+--slide:cubic-bezier(.45,0,.1,1);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+display:flex;flex-direction:column;overflow:hidden;padding-bottom:86px}
+.top{display:flex;align-items:center;justify-content:space-between;
+padding:20px 32px 0}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;letter-spacing:.08em}
+.brand .dot{width:10px;height:10px;border-radius:3px;background:var(--accent);display:block}
+.brand em{font-style:normal;color:var(--muted);font-weight:400;letter-spacing:0;font-size:12px}
+.pager{display:flex;gap:8px}
+.pill{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;
+border:1px solid var(--line2);border-radius:999px;font:12px ui-monospace,monospace;
+letter-spacing:.06em;color:var(--muted);max-width:44px;overflow:hidden;
+white-space:nowrap;transition:max-width .6s var(--ease),background .4s,color .4s,border-color .4s}
+.pill .t{opacity:0;transition:opacity .3s}
+.pill.done{color:var(--accent);border-color:var(--accent)}
+.pill.now{max-width:190px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pill.now .t{opacity:1;transition-delay:.25s}
+.viewport{flex:1;display:flex;align-items:center;overflow:hidden;padding:18px 0}
+.track{display:flex;align-items:center;gap:26px;width:max-content;
+transition:transform .9s var(--slide);will-change:transform}
+.panel{position:relative;flex:none;width:120px;min-height:min(460px,58vh);
+padding:20px 14px;background:var(--panel);border:1px solid var(--line);
+border-radius:18px;display:grid;align-content:start;gap:18px;box-shadow:0 18px 40px rgba(30,32,24,.07);
+transform:scale(.92);opacity:.45;pointer-events:none;
+transition:width .9s var(--slide),transform .9s var(--slide),opacity .5s;overflow:hidden}
+.panel.cur{width:min(560px,72vw);padding:40px 40px 34px;transform:none;opacity:1;pointer-events:auto}
+.panel.cur::before{content:"";position:absolute;left:0;top:26px;bottom:26px;width:3px;border-radius:9px;background:var(--accent)}
+.num{position:absolute;right:22px;top:20px;font:12px ui-monospace,monospace;
+letter-spacing:.14em;color:var(--muted);opacity:.8;pointer-events:none;border:1px solid var(--line);border-radius:99px;padding:3px 9px}
+.peek{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr;
+padding:22px 12px;opacity:0;visibility:hidden;transition:opacity .4s .2s,visibility 0s .2s}
+.panel:not(.cur) .peek{opacity:1;visibility:visible;padding:22px 12px}
+.peek-s{font:11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.peek-t{align-self:center;font-size:17px;font-weight:500;letter-spacing:.02em;line-height:1.2;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);opacity:.8;overflow-wrap:anywhere}
+.panel:not(.cur)>:not(.peek):not(.num){opacity:0;visibility:hidden}
+.kicker{font:11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;
+color:var(--accent);margin:0}
+h1{margin:0;font-size:44px;line-height:1;font-weight:300;letter-spacing:-.045em}
+.lead{margin:0;color:var(--muted);font-size:15px}
+.card{border:1px solid var(--line);border-radius:18px;padding:18px}
+.opt{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:10px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt b{font-weight:500}
+.opt small{display:block;color:var(--muted);margin-top:2px}
+.sw{width:46px;height:26px;border-radius:99px;background:#cfcec8;position:relative;
+cursor:pointer;transition:background .25s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:18px;height:18px;
+border-radius:99px;background:#fff;transition:transform .25s var(--ease)}
+.sw.on{background:var(--accent)}
+.sw.on::after{transform:translateX(20px)}
+.field{width:100%;height:44px;min-width:0;border:1px solid var(--line);border-radius:12px;
+background:#f1f0ec;color:var(--ink);padding:0 14px;font:14px system-ui;outline:none}
+.field:focus{border-color:var(--line2)}
+.row{display:flex;gap:10px;align-items:stretch}
+.row .field{flex:1;width:auto}
+.btn{border:0;border-radius:12px;height:50px;padding:0 26px;font:15px/1 system-ui;
+cursor:pointer;background:var(--accent);color:var(--accent-ink);font-weight:600;
+transition:transform .2s var(--ease),opacity .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.btn.small{height:42px;font-size:14px;padding:0 18px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.keys label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+.log{height:150px;overflow:auto;background:#f1f0ec;border:1px solid var(--line);
+border-radius:14px;padding:12px;font:12px ui-monospace,monospace;color:var(--muted);
+white-space:pre-wrap}
+.foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;
+padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var(--bg) 35%)}
+.bar{height:3px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s var(--ease)}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="top"><div class="brand"><span class="dot"></span>GRASINT <em>установка</em></div>
+<div class="pager" id="pager"></div></div>
+<div class="viewport"><div class="track" id="track">
+<section class="panel" id="p0"><span class="num">01</span>
+<div class="peek"><span class="peek-s">Шаг 01</span><span class="peek-t">Старт</span></div>
+<p class="kicker">Шаг 01 · Старт</p><h1>Установка GRASINT</h1>
+<p class="lead">Определение места съёмки по фотографии.</p>
+<div class="card"><p>• Приложение установится в выбранную папку.</p>
+<p>• Создастся окружение, поставятся библиотеки и ярлык в меню.</p>
+<p>• Веса моделей скачиваются один раз (~7 ГБ).</p>
+<p>• Ключи API можно пропустить — приложение всё равно запустится.</p></div>
+</section>
+<section class="panel" id="p1"><span class="num">02</span>
+<div class="peek"><span class="peek-s">Шаг 02</span><span class="peek-t">Папка</span></div>
+<p class="kicker">Шаг 02 · Папка</p><h1>Куда установить</h1>
+<div class="row"><input class="field" id="dir" value=""><button class="btn ghost small" onclick="pickDir()">Выбрать</button></div>
+<div class="card">
+<div class="opt"><div><b>Окружение и зависимости</b><small>venv, PyTorch CPU, библиотеки — один раз</small></div><div class="sw on" id="deps" onclick="this.classList.toggle('on')"></div></div>
+<div class="opt"><div><b>Веса моделей</b><small>9 компонентов, ~7 ГБ, только отсутствующие</small></div><div class="sw on" id="models" onclick="this.classList.toggle('on')"></div></div>
+</div></section>
+<section class="panel" id="p2"><span class="num">03</span>
+<div class="peek"><span class="peek-s">Шаг 03</span><span class="peek-t">Ключи</span></div>
+<p class="kicker">Шаг 03 · Ключи</p><h1>Ключи API</h1>
+<p class="lead">Необязательно. Пустое поле — ключ не сохраняется.</p>
+<div class="keys" id="keys"></div>
+</section>
+<section class="panel" id="p3"><span class="num">04</span>
+<div class="peek"><span class="peek-s">Шаг 04</span><span class="peek-t">Установка</span></div>
+<p class="kicker">Шаг 04 · Установка</p><h1 id="instTitle">Устанавливаю</h1>
+<p class="lead" id="instLead">Это может занять несколько минут.</p>
+<div class="bar"><i id="bar"></i></div>
+<div class="log" id="log">Готов к установке.</div>
+</section>
+</div></div>
+<div class="foot"><button class="btn ghost" id="back" onclick="go(-1)">Назад</button>
+<button class="btn" id="next" onclick="go(1)">Далее</button></div>
+<script>
+const KEYS=[["mapillary_token","Mapillary"],["windy_key","Windy"],["plantnet_key","PlantNet"],
+["ocr_space_key","OCR.space"],["opensky_user","OpenSky: пользователь"],["opensky_pass","OpenSky: пароль"],
+["aisstream_key","AISStream"]];
+const NAMES=["Старт","Папка","Ключи","Установка"];
+let step=0, done=false, running=false, started=false, poll=null;
+const pager=document.getElementById('pager'), track=document.getElementById('track');
+NAMES.forEach((n,i)=>{const d=document.createElement('div');d.className='pill';
+d.innerHTML='<b>'+(i<9?'0':'')+(i+1)+'</b><span class="t">'+n+'</span>';
+d.onclick=()=>{if(!running&&i<=step)show(i)};pager.appendChild(d)});
+const keys=document.getElementById('keys');
+KEYS.forEach(([id,label])=>{const d=document.createElement('div');
+d.innerHTML='<label>'+label+'</label><input class="field" id="'+id+'">';keys.appendChild(d)});
+document.getElementById('dir').value=localStorage.getItem('grasint_dir')||'';
+function layout(){const vw=document.querySelector('.viewport').clientWidth;
+const gap=26, kids=[...track.children];
+let offset=0;
+for(let i=0;i<step;i++) offset-=kids[i].getBoundingClientRect().width+gap;
+const cw=kids[step].getBoundingClientRect().width;
+const x=offset+(vw-cw)/2; track.style.transform='translateX('+x+'px)';
+[...track.children].forEach((p,i)=>p.classList.toggle('cur',i===step));
+[...pager.children].forEach((p,i)=>{p.classList.toggle('cur',false);
+p.classList.toggle('now',i===step);p.classList.toggle('done',i<step)});
+document.getElementById('back').disabled=step===0||running;
+const next=document.getElementById('next');
+if(step===3){next.textContent=done?'Запустить':(running?'Устанавливаю…':'Повторить');
+next.disabled=running||(!done&&!started);}
+else{next.textContent='Далее';next.disabled=running}
+}
+function show(i){step=i;layout();if(i===3&&!started)start()}
+function go(d){if(d>0){if(step===0)return show(1);if(step===1)return show(2);
+if(step===2)return show(3);if(step===3&&done)return openApp();}
+if(d<0&&step>0)show(step-1)}
+async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST'});const j=await r.json();
+if(j.path){document.getElementById('dir').value=j.path}}
+async function start(){started=true;running=true;done=false;layout();
+const body={dir:document.getElementById('dir').value,
+deps:document.getElementById('deps').classList.contains('on'),
+models:document.getElementById('models').classList.contains('on'),
+keys:{}};KEYS.forEach(([id])=>{const v=document.getElementById(id).value.trim();if(v)body.keys[id]=v});
+localStorage.setItem('grasint_dir',body.dir);
+await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+poll=setInterval(refresh,600)}
+async function refresh(){const j=await (await fetch('/api/state')).json();
+document.getElementById('log').textContent=j.log.join('\n')||'Готов к установке.';
+document.getElementById('bar').style.width=(j.progress||0)+'%';
+if(j.running){document.getElementById('instTitle').textContent='Устанавливаю';
+document.getElementById('instLead').textContent='Не закрывайте окно.'}
+if(j.done&&!done){done=true;running=false;started=true;clearInterval(poll);
+document.getElementById('instTitle').textContent='Готово';
+document.getElementById('instLead').textContent='Приложение установлено.';
+document.getElementById('bar').style.width='100%'}layout()}
+async function openApp(){await fetch('/api/open',{method:'POST'});window.close()}
+fetch('/api/init').then(r=>r.json()).then(j=>{document.getElementById('dir').value=j.dir;
+layout()});window.addEventListener('resize',layout);setTimeout(layout,50);
+</script></body></html>"""
+
+
+class _WebState:
+    def __init__(self):
+        self.log: list[str] = []
+        self.running = False
+        self.done = False
+        self.launcher = None
+        self.progress = 0.0
+
+
+def run_web():
+    import json as _json
+    import threading
+    import webbrowser
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    st = _WebState()
+    home = str(Path.home() / "GRASINT")
+
+    class H(BaseHTTPRequestHandler):
+        def _json(self, obj, code=200):
+            data = _json.dumps(obj, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            if self.path in ("/", "/index.html"):
+                data = WEB_HTML.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            elif self.path == "/api/init":
+                self._json({"dir": home})
+            elif self.path == "/api/state":
+                self._json({"log": st.log[-400:], "running": st.running,
+                            "done": st.done, "progress": st.progress})
+            else:
+                self._json({"error": "not found"}, 404)
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = _json.loads(self.rfile.read(n).decode() or "{}")
+            except ValueError:
+                body = {}
+            if self.path == "/api/pickdir":
+                try:
+                    import tkinter as tk
+                    from tkinter import filedialog
+                    r = tk.Tk(); r.withdraw()
+                    path = filedialog.askdirectory(initialdir=Path.home())
+                    r.destroy()
+                    return self._json({"path": path or ""})
+                except Exception as e:  # noqa: BLE001
+                    return self._json({"path": "", "error": str(e)})
+            if self.path == "/api/start":
+                dest = str(body.get("dir") or home).strip() or home
+                keys = body.get("keys") or {}
+                deps = bool(body.get("deps", True))
+                models = bool(body.get("models", True))
+                if st.running:
+                    return self._json({"ok": False, "error": "уже идёт"})
+                st.running = True; st.done = False; st.log.clear(); st.progress = 2.0
+
+                def work():
+                    try:
+                        def log(m):
+                            st.log.append(str(m))
+                            st.progress = min(95.0, st.progress + 2.5)
+                        _, launcher = install(Path(dest), repo=DEFAULT_REPO,
+                                              skip_deps=not deps, models=models,
+                                              shortcut=True, log=log)
+                        if keys:
+                            save_keys(keys); log("Ключи API сохранены.")
+                        st.launcher = str(launcher)
+                        st.done = True
+                        st.progress = 100.0
+                    except Exception as e:  # noqa: BLE001
+                        st.log.append("Ошибка: " + str(e))
+                    finally:
+                        st.running = False
+
+                threading.Thread(target=work, daemon=True).start()
+                return self._json({"ok": True})
+            if self.path == "/api/open":
+                if st.launcher:
+                    launch_app(Path(st.launcher))
+                return self._json({"ok": bool(st.launcher)})
+            self._json({"error": "not found"}, 404)
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    port = srv.server_address[1]
+    url = f"http://127.0.0.1:{port}/"
+    threading.Timer(0.3, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--silent", action="store_true")
+    ap.add_argument("--tk", action="store_true")
     ap.add_argument("--dir", default=str(Path.home() / "GRASINT"))
     ap.add_argument("--repo", default=DEFAULT_REPO)
     ap.add_argument("--api", default=DEFAULT_API)
@@ -686,7 +1026,7 @@ def main():
     ap.add_argument("--no-keys", action="store_true")
     a = ap.parse_args()
     if not a.silent:
-        return gui()
+        return gui() if a.tk else run_web()
     install(Path(a.dir), repo=a.repo, api=a.api, skip_deps=a.skip_deps,
             venv=a.venv or None, shortcut=not a.no_shortcut, models=not a.no_models)
     if not a.no_keys:
