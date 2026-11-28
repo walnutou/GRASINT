@@ -110,7 +110,9 @@ class SunPage(T.Page):
         #  БЛОК 2: направление камеры + визуализатор
         # ============================================================
         hc = T.card(b)
+        self.h_card = hc
         hc.pack(fill="x", padx=PAD, pady=(0, 12))
+        self._heading_shown = True
         T.label(hc, "Куда смотрела камера (север / юг на фото)", 15, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
         self._h_mode = ctk.StringVar(value="Солнце и тень")
         mrow = ctk.CTkFrame(hc, fg_color="transparent")
@@ -364,6 +366,8 @@ class SunPage(T.Page):
         sr_btn.pack(anchor="w", padx=18, pady=(8, 4))
         self.sr_go = T.button(sr_btn, "Найти регионы", self._sr_find, "primary", width=170)
         self.sr_go.pack(side="left")
+        self.h_btn = T.button(sr_btn, "Скрыть направление", self._toggle_heading, "ghost", width=190)
+        self.h_btn.pack(side="left", padx=(8, 0))
         self.sr_go_hint = T.muted(sr_btn, "", 12, wraplength=620, justify="left")
         self.sr_go_hint.pack(side="left", padx=12)
 
@@ -1134,6 +1138,16 @@ class SunPage(T.Page):
         T.muted(body, "Снимок Mapillary", 11).grid(row=1, column=1)
         self.mp_text = T.muted(body, "", 12, wraplength=700, justify="left")
         self.mp_text.grid(row=2, column=0, columnspan=3, sticky="w", padx=12, pady=(4, 12))
+
+    def _toggle_heading(self):
+        if getattr(self, "_heading_shown", True):
+            self.h_card.pack_forget()
+            self._heading_shown = False
+            self.h_btn.configure(text="Уточнить направление")
+        else:
+            self.h_card.pack(fill="x", padx=PAD, pady=(0, 12))
+            self._heading_shown = True
+            self.h_btn.configure(text="Скрыть направление")
 
     def _h_set_mode(self, mode=None):
         if self._h_mode.get() == "По Mapillary":
