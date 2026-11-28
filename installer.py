@@ -60,14 +60,12 @@ def make_shortcut(launcher: Path, dest: Path):
 
 
 def ensure_venv(dest: Path, log):
-    venv = dest / ".venv"
-    py = venv / "bin" / "python"
-    if not py.exists():
-        log("Создаю окружение…")
-        subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True)
-    log("Ставлю зависимости (это долго, один раз)…")
-    subprocess.run([str(py), "-m", "pip", "install", "--upgrade", "pip", "-q"], check=False)
-    subprocess.run([str(py), "-m", "pip", "install", "-r", str(dest / "requirements.txt")], check=True)
+    """install.py сам создаёт .venv, ставит PyTorch (CPU), библиотеки и EasyOCR."""
+    py = dest / ".venv" / "bin" / "python"
+    log("Создаю окружение и ставлю зависимости (долго, один раз)…")
+    rc = subprocess.run([sys.executable, str(dest / "install.py")], cwd=str(dest)).returncode
+    if rc != 0 or not py.exists():
+        raise SystemExit("Не удалось поставить зависимости. Запустите install.py вручную.")
     return str(py)
 
 
