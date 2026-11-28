@@ -5,7 +5,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from . import exif, gps_check, history, logbus, netcfg, ocr, osm
+from . import exif, gps_check, history, logbus, netcfg, ocr, osm, tzfilter
 
 log = logbus.get("pipeline")
 
@@ -187,6 +187,30 @@ def _stage_clip(state, cfg, get_locator, emit) -> bool:
             log.info("приоритет РФ: оставлено %d гипотез из %d", len(ru_places), len(places))
         else:
             log.warning("приоритет РФ включён, но ни одна гипотеза не попала в границы — показываю все")
+
+    # Часовой пояс из EXIF: мягкий вес или строгий фильтр городов
+    if cfg.get("tz_card", True):
+        try:
+            mode = (state.get("pre") or {}).get("tz_mode", "soft")
+            weight, filt, info = tzfilter.make(state.get("exif") or {}, mode)
+            if info and out.get("places"):
+                places = out["places"]
+                if filt:
+                    kept = [p for p in places if filt(p)]
+                    if kept:
+                        out["places"] = kept
+                    else:
+                        log.info("пояс: ни один город не совпал — оставляю все")
+                elif weight:
+                    for p in out["places"]:
+                        try:
+                            p["p"] = float(p.get("p") or 0) * float(weight(p))
+                        except Exception:  # noqa: BLE001
+                            pass
+                    out["places"].sort(key=lambda p: -float(p.get("p") or 0))
+                out["tz_info"] = info
+        except Exception:  # noqa: BLE001
+            log.exception("пояс из метаданных")
 
     # Рельеф через CLIP: включается, только если у локатора есть рабочий энкодер
     can_clip = False

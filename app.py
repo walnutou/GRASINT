@@ -992,6 +992,10 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
     def reset_workspace(self, logs=True):
         if not self.cfg.get("clear_on_new", True):
             return
+        # поля-подсказки: страна, город, области, покрытие, растение
+        self.pre.update({"country": None, "city": "", "regions": [], "area": None,
+                         "sub": "", "surface": "", "vegetation": "", "terrain": "",
+                         "plant": "", "shot": "auto"})
         self.extra_local.clear()
         for key in ("analyze", "sun", "describe", "weather", "investigation", "map", "exif"):
             try:
