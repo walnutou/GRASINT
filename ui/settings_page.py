@@ -143,7 +143,7 @@ class SettingsPage(T.Page):
                                    default_open=True)
         row = ctk.CTkFrame(body, fg_color="transparent")
         row.pack(fill="x", padx=18, pady=(0, 6))
-        for c in range(3):
+        for c in range(5):
             row.grid_columnconfigure(c, weight=1, uniform="accent")
         for i, (key, label, color) in enumerate((
                 ("olive", "Олива", "#9DB07A"),
@@ -156,7 +156,7 @@ class SettingsPage(T.Page):
                                fg_color=C["surface2"], hover_color=C["surface3"],
                                text_color=C["text"], border_width=1, border_color=color,
                                font=T.font(12))
-            b_.grid(row=i // 3, column=i % 3, sticky="ew", padx=(0, 8), pady=3)
+            b_.grid(row=0, column=i, sticky="ew", padx=(0, 8), pady=3)
         self._accent_note = T.muted(body, "", 11, wraplength=760)
         self._accent_note.pack(anchor="w", padx=18, pady=(0, 10))
 
@@ -202,7 +202,7 @@ class SettingsPage(T.Page):
         T.label(body, "Модели", 13, weight="bold").pack(anchor="w", padx=18, pady=(14, 2))
         r_nn = ctk.CTkFrame(body, fg_color="transparent")
         r_nn.pack(fill="x", padx=18, pady=(6, 4))
-        for c in range(2):
+        for c in range(3):
             r_nn.grid_columnconfigure(c, weight=1, uniform="models")
         self.nn_btns = []
         items = [("Определение координат", "geoclip"), ("Похожие места (поиск)", "megaloc"),
@@ -212,7 +212,7 @@ class SettingsPage(T.Page):
                  ("Известные вершины", "peaks")]
         for i, (txt, which) in enumerate(items):
             b_ = T.button(r_nn, txt, lambda k=which: self._download_model(k), "ghost", width=100)
-            b_.grid(row=i // 2, column=i % 2, sticky="ew", padx=(0, 8), pady=3)
+            b_.grid(row=i // 3, column=i % 3, sticky="ew", padx=(0, 8), pady=3)
             self.nn_btns.append(b_)
             self._model_buttons[which] = b_
         self.nn_prog = T.progress(body, 420)

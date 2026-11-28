@@ -18,8 +18,6 @@ class PlantsPage(T.Page):
         super().__init__(master, app)
         b = self.body
         T.title(b, "Растения и ареалы")
-        row = ctk.CTkFrame(b, fg_color="transparent")
-        row.pack(fill="x", padx=PAD, pady=(0, 12))
 
         # ---- поиск по каталогу ----
         c = T.card(b)
@@ -59,12 +57,14 @@ class PlantsPage(T.Page):
         c.pack(fill="x", padx=PAD, pady=(0, 24))
         head = ctk.CTkFrame(c, fg_color="transparent")
         head.pack(fill="x", padx=18, pady=(14, 6))
-        T.label(head, "Определить растение по фото", 14, weight="bold").pack(side="left")
-        self.pn_btn = T.button(head, "Определить через PlantNet", self._identify, "primary", width=240)
-        self.pn_btn.pack(side="right")
-        self.pn_auto = ctk.CTkSwitch(head, text="Найти растения на фото сам (ИИ)", font=T.font(12))
+        T.label(head, "Определить растение по фото", 14, weight="bold").pack(anchor="w")
+        hctl = ctk.CTkFrame(head, fg_color="transparent")
+        hctl.pack(fill="x", pady=(6, 0))
+        self.pn_auto = ctk.CTkSwitch(hctl, text="Искать на фото (ИИ)", font=T.font(12))
         self.pn_auto.select()
-        self.pn_auto.pack(side="right", padx=(0, 14))
+        self.pn_auto.pack(side="left")
+        self.pn_btn = T.button(hctl, "PlantNet", self._identify, "primary", width=150)
+        self.pn_btn.pack(side="right")
 
         # дроп-зона
         self.pn_drop = ctk.CTkFrame(c, height=380, fg_color=C["card2"], corner_radius=2,

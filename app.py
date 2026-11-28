@@ -88,7 +88,7 @@ MAX_FILES = 1
 # Все инструменты остаются в боковой панели, но сгруппированы.
 SIDEBAR_GROUPS = [
     ("", [("analyze", "Авто", "analyze"), ("map", "Точка", "map")]),
-    ("ПОИСК", [("describe", "Что на фото", "describe"), ("plants", "Растения", "plants"),
+    ("ПОИСК", [("describe", "Что на фото", "describe"), ("plants", "Растения", "leaf"),
                ("weather", "Погода", "cloud"), ("road", "Дорога", "road"),
                ("terrain", "Местность", "terrain"), ("sun", "Солнце и тень", "sun")]),
     ("СБОР", [("investigation", "Расследование", "investigation"), ("notebook", "Граф", "graph"),
