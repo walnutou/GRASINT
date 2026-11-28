@@ -756,26 +756,31 @@ white-space:nowrap;transition:max-width .6s var(--ease),background .4s,color .4s
 .pill.done{color:var(--accent);border-color:var(--accent)}
 .pill.now{max-width:190px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pill.now .t{opacity:1;transition-delay:.25s}
-.viewport{flex:1;display:flex;align-items:center;overflow:hidden;padding:18px 0}
-.track{display:flex;align-items:center;justify-content:center;width:100%}
-.panel{position:relative;display:none;flex:none;width:min(740px,88vw);min-height:min(520px,62vh);
-padding:40px 40px 34px;background:var(--panel);border:1px solid var(--line);
-border-radius:18px;align-content:start;gap:18px;box-shadow:0 18px 40px rgba(30,32,24,.07);
-transform:scale(.92);opacity:.45;pointer-events:none;
-transition:transform .9s var(--slide),opacity .5s;overflow:hidden}
-.panel.cur{display:grid;transform:none;opacity:1;pointer-events:auto;animation:panelIn .55s var(--ease)}
+.viewport{flex:1;display:flex;align-items:center;overflow:hidden;padding:18px 0;
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.track{display:flex;align-items:center;gap:26px;width:max-content;
+transition:transform .9s var(--slide);will-change:transform}
+.panel{position:relative;display:grid;flex:none;width:212px;min-height:min(430px,54vh);
+padding:26px 22px;background:var(--panel);border:1px solid var(--line);
+border-radius:18px;align-content:start;gap:18px;box-shadow:0 12px 30px rgba(30,32,24,.05);
+opacity:.5;pointer-events:none;overflow:hidden;
+transition:width .9s var(--slide),min-height .9s var(--slide),padding .9s var(--slide),opacity .5s}
+.panel.cur{width:min(740px,88vw);min-height:min(520px,62vh);padding:40px 40px 34px;
+opacity:1;pointer-events:auto;animation:panelIn .55s var(--ease)}
 .panel.cur::before{content:"";position:absolute;left:0;top:26px;bottom:26px;width:3px;border-radius:9px;background:var(--accent)}
-.num{position:absolute;right:-8px;top:-18px;font-size:150px;font-weight:700;
+.num{position:absolute;right:-8px;top:-18px;font-size:150px;font-weight:700;transition:font-size .9s var(--slide),opacity .5s;
 letter-spacing:-.06em;line-height:1;color:transparent;
 -webkit-text-stroke:1px var(--line2);opacity:.55;pointer-events:none}
-.peek{position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr;
-padding:40px;opacity:0;visibility:hidden;transition:opacity .4s .2s,visibility 0s .2s}
-.panel:not(.cur) .peek{opacity:0;visibility:hidden}
+.peek{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;
+padding:26px 22px;opacity:0;visibility:hidden;transition:opacity .4s .2s,visibility 0s .2s}
+.panel:not(.cur) .peek{opacity:1;visibility:visible}
+.panel:not(.cur) .num{font-size:54px;right:14px;top:6px;opacity:.4}
 .peek-s{font:11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.peek-t{align-self:center;font-size:52px;font-weight:300;letter-spacing:-.05em;line-height:1;
-background:linear-gradient(90deg,var(--ink),rgba(27,28,24,.18));
--webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere}
-.panel:not(.cur)>:not(.peek):not(.num){opacity:0;visibility:hidden}
+.peek-t{font-size:23px;font-weight:400;letter-spacing:-.02em;line-height:1.15;
+color:var(--ink);overflow-wrap:anywhere}
+.peek-d{font-size:12px;line-height:1.45;color:var(--muted);margin-top:8px}
+.panel:not(.cur)>:not(.peek):not(.num){display:none}
 .kicker{font:11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;
 color:var(--accent);margin:0}
 h1{margin:0;font-size:52px;line-height:1;font-weight:300;letter-spacing:-.045em}
@@ -813,13 +818,17 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 .bar{height:3px;background:var(--line);border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s var(--ease)}
 [hidden]{display:none!important}
+@media (max-width:1280px){
+.panel:not(.cur){display:none}
+.track{justify-content:center;width:100%}
+}
 @keyframes panelIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 </style></head><body>
 <div class="top"><div class="brand"><span class="dot"></span>GRASINT <em>установка</em></div>
 <div class="pager" id="pager"></div></div>
 <div class="viewport"><div class="track" id="track">
 <section class="panel" id="p0"><span class="num">01</span>
-<div class="peek"><span class="peek-s">Шаг 01</span><span class="peek-t">Старт</span></div>
+<div class="peek"><span class="peek-s">Шаг 01</span><div><div class="peek-t">Старт</div><div class="peek-d">Что устанавливается и что понадобится.</div></div></div>
 <p class="kicker">Шаг 01 · Старт</p><h1>Установка GRASINT</h1>
 <p class="lead">Определение места съёмки по фотографии.</p>
 <div class="card"><p>• Приложение установится в выбранную папку.</p>
@@ -828,7 +837,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <p>• Ключи API можно пропустить — приложение всё равно запустится.</p></div>
 </section>
 <section class="panel" id="p1"><span class="num">02</span>
-<div class="peek"><span class="peek-s">Шаг 02</span><span class="peek-t">Папка</span></div>
+<div class="peek"><span class="peek-s">Шаг 02</span><div><div class="peek-t">Папка</div><div class="peek-d">Куда ставить, ставить ли окружение и веса.</div></div></div>
 <p class="kicker">Шаг 02 · Папка</p><h1>Куда установить</h1>
 <div class="row"><input class="field" id="dir" value=""><button class="btn ghost small" onclick="pickDir()">Выбрать</button></div>
 <div class="card">
@@ -836,13 +845,13 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <div class="opt"><div><b>Веса моделей</b><small>9 компонентов, ~7 ГБ, только отсутствующие</small></div><div class="sw on" id="models" onclick="this.classList.toggle('on')"></div></div>
 </div></section>
 <section class="panel" id="p2"><span class="num">03</span>
-<div class="peek"><span class="peek-s">Шаг 03</span><span class="peek-t">Ключи</span></div>
+<div class="peek"><span class="peek-s">Шаг 03</span><div><div class="peek-t">Ключи</div><div class="peek-d">Сервисы карт, погоды и растений — по желанию.</div></div></div>
 <p class="kicker">Шаг 03 · Ключи</p><h1>Ключи API</h1>
 <p class="lead">Необязательно. Пустое поле — ключ не сохраняется.</p>
 <div class="keys" id="keys"></div>
 </section>
 <section class="panel" id="p3"><span class="num">04</span>
-<div class="peek"><span class="peek-s">Шаг 04</span><span class="peek-t">Установка</span></div>
+<div class="peek"><span class="peek-s">Шаг 04</span><div><div class="peek-t">Установка</div><div class="peek-d">Скачивание, проверка и запуск приложения.</div></div></div>
 <p class="kicker">Шаг 04 · Установка</p><h1 id="instTitle">Устанавливаю</h1>
 <p class="lead" id="instLead">Это может занять несколько минут.</p>
 <div class="bar"><i id="bar"></i></div>
@@ -866,7 +875,13 @@ KEYS.forEach(([id,label])=>{const d=document.createElement('div');
 d.innerHTML='<label>'+label+'</label><input class="field" id="'+id+'">';keys.appendChild(d)});
 document.getElementById('dir').value=localStorage.getItem('grasint_dir')||'';
 function layout(){const kids=[...track.children];
-[...track.children].forEach((p,i)=>p.classList.toggle('cur',i===step));
+kids.forEach((p,i)=>{p.classList.toggle('cur',i===step);p.hidden=Math.abs(i-step)>1});
+const vw=document.querySelector('.viewport').clientWidth;
+if(vw>1280){
+  const gap=26, peekW=212, curW=Math.min(740,vw*.88);
+  const left=(step>0?1:0)*(peekW+gap);
+  track.style.transform='translateX('+(vw/2-left-curW/2)+'px)';
+}else track.style.transform='';
 [...pager.children].forEach((p,i)=>{p.classList.toggle('cur',false);
 p.classList.toggle('now',i===step);p.classList.toggle('done',i<step)});
 document.getElementById('back').disabled=step===0||running;
