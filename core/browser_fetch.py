@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 import os
 import time
 
-from . import logbus, netguard
+from . import logbus
 from .paths import CACHE_DIR
 
 log = logbus.get("browser")

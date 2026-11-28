@@ -1,18 +1,13 @@
 """Страница «Настройки». Все блоки — сворачивающиеся секции."""
-import base64
-import io
-import platform
 import threading
 
 import customtkinter as ctk
-import requests
-from PIL import Image, ImageOps
+from PIL import Image
 
 from core import ai_status, exif, history, logbus, netcfg, ocr, thermal, updates
 from core.legal import show_policy
 from core.paths import BASE_DIR, CACHE_DIR, HISTORY_DIR
-from core.version import __version__
-from . import brand, icons
+from . import icons
 from . import theme as T
 from .manual import EXAMPLES, EXAMPLES_INTRO, EXAMPLES_TIPS, MANUAL
 from .theme import C, PAD
@@ -502,7 +497,7 @@ class SettingsPage(T.Page):
         for group, keys in self.SECTION_GROUPS:
             T.dim(self.home_view, group, 8, mono=True).pack(anchor="w", padx=(PAD + 4, 0), pady=(8, 3))
             card = T.card(self.home_view)
-            card.pack(fill="x", padx=PAD, pady=(0, 10))
+            card.pack(fill="x", padx=(PAD, max(4, PAD - 14)), pady=(0, 10))
             rows = [k for k in keys if k in self._section_cards]
             for i, key in enumerate(rows):
                 title, icon_name = SETTINGS_BY_KEY[key]
@@ -544,7 +539,7 @@ class SettingsPage(T.Page):
                 c._head.pack(fill="x", padx=18, pady=(8, 4))
             except Exception:  # noqa: BLE001
                 pass
-        card.pack(fill="x", padx=PAD, pady=(14, 12))
+        card.pack(fill="x", padx=(PAD, max(4, PAD - 14)), pady=(14, 12))
         try:
             card._head.pack_forget()
         except Exception:  # noqa: BLE001
@@ -694,16 +689,6 @@ class SettingsPage(T.Page):
                 pass
         self.after(120, scroll)
 
-
-    @staticmethod
-    def _fmt_ts(ts) -> str:
-        if not ts:
-            return "—"
-        try:
-            import time as _t
-            return _t.strftime("%d.%m.%Y %H:%M", _t.localtime(int(ts)))
-        except Exception:
-            return str(ts)
 
     def _set_retention(self, value):
         days = {"1 день": 1, "Неделя": 7, "Месяц": 30, "Не самоочищать": 0}.get(value, 0)

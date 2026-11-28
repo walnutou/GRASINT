@@ -9,14 +9,12 @@
 """
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import shutil
 import time
 import zipfile
 from pathlib import Path
-from urllib.parse import urljoin
 from urllib.request import urlopen
 
 from . import paths
@@ -94,12 +92,6 @@ def tree_map(root) -> dict[str, str]:
 def tree_hash(root) -> str:
     rows = [f"{rel}:{sha}" for rel, sha in sorted(tree_map(root).items())]
     return hashlib.sha256("\n".join(rows).encode("utf-8")).hexdigest()
-
-
-def _archive_url(source: str, body: dict) -> str:
-    if str(source).startswith(("http://", "https://")):
-        return urljoin(str(source), body["file"])
-    return str(Path(source).parent / body["file"])
 
 
 def download(body: dict, cfg: dict, progress=None, base_dir=None) -> Path:

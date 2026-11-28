@@ -177,13 +177,9 @@ class InfraPage(T.Page):
         self.kind = kind
         if kind == "rail":
             self.presets = tuple(infra_search.RAIL_PRESETS)
-            note = ("Поиск путей, станций и переездов в OpenStreetMap вокруг точки. "
-                    "Не заменяет распознавание ЖД по фото.")
             radius = "10"
         else:
             self.presets = tuple(infra_search.ROAD_PRESETS)
-            note = ("Поиск дорог и мостов в OpenStreetMap вокруг точки. "
-                    "«Определить тип по фото» — подсказка по снимку, не координаты.")
             radius = "5"
         if kind == "rail":
             self.geom_auto.pack_forget()

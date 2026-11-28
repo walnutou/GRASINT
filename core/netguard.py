@@ -1,6 +1,5 @@
 """Сетевой журнал: запоминает все исходящие запросы приложения для вкладки «Логи»."""
 import time
-from urllib.parse import urlparse
 
 import requests
 

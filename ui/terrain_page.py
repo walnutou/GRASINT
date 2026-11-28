@@ -8,7 +8,7 @@ import customtkinter as ctk
 from PIL import Image
 
 from core import (contrail, flight_match, landmark_loc, peaks, mount_seg, netcfg, osm, regions, relief_atlas, satscan,
-                  skyline, soil, structure_fit, sun, terrain, vegetation, water)
+                  skyline, soil, structure_fit, sun, terrain, water)
 from .mark_tool import MarkTool
 from .photo_drop import PhotoDrop
 from . import inputs
@@ -293,31 +293,6 @@ class TerrainPage(T.Page):
 
     def _mt_changed(self, _v=None):
         self.mt_lbl.configure(text=f"Радиус: {round(self.mt_rad.get())} км")
-
-    def _plant_filter(self):
-        if not hasattr(self, "plant_list"):
-            return
-        for w in self.plant_list.winfo_children():
-            w.destroy()
-        q = self.plant_q.get().strip().lower() if hasattr(self, "plant_q") else ""
-        items = vegetation.search(q) if q else vegetation.load()
-        for p in items[:40]:
-            row = ctk.CTkFrame(self.plant_list, fg_color="transparent")
-            row.pack(fill="x", pady=1)
-            T.label(row, p.get("name", p.get("id", "")), 12).pack(side="left", padx=(6, 0))
-            pid = p.get("id")
-            T.button(row, "Выбрать", lambda pid=pid: self._plant_choose(pid), "quiet", width=80,
-                     height=24).pack(side="right")
-        active = (self.app.pre or {}).get("plant") or ""
-        p = vegetation.by_id(active) if active else None
-        self.plant_active.configure(text=f"Активно: {p['name']}" if p else "Растение не выбрано")
-
-    def _plant_choose(self, pid):
-        self.app.set_pre(plant=pid or "")
-        self._plant_filter()
-
-    def _plant_clear(self):
-        self._plant_choose("")
 
     def _soil_pick(self):
         photo = self._photo()

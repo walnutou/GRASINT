@@ -9,10 +9,8 @@ import queue
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
-import uuid
 from dataclasses import asdict
 import tkinter as tk
 from pathlib import Path
@@ -48,7 +46,7 @@ from ui.infra_page import RoadPage
 from ui.report_page import ReportPage
 from ui.tools_page import ToolsPage
 from ui import icons
-from ui.theme import C, PAD
+from ui.theme import C
 
 MODEL_ID = "geoclip"
 StreetCLIP = GeoCLIPLocator  # чтобы не переписывать остальной код

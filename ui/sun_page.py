@@ -407,16 +407,6 @@ class SunPage(T.Page):
     # =========================================================
     #  Ctrl+V — умная вставка в дроп-зону блока 2 или 3
     # =========================================================
-    def wants_paste_at(self, widget):
-        """Ctrl+V работает в любом месте вкладки, а не только над дроп-зоной."""
-        w = widget
-        while w is not None:
-            if w is self:
-                return True
-            w = getattr(w, "master", None)
-        return False
-
-    @staticmethod
     def _inside(widget, anchor):
         w = widget
         while w is not None:
@@ -744,16 +734,6 @@ class SunPage(T.Page):
         "Снайпер": ("4°", "2 мин"),
     }
 
-    def _sr_preset_changed(self, label):
-        p = self._SR_PRESETS.get(label)
-        if p:
-            self.sr_grid.set(p[0])
-            self.sr_step.set(p[1])
-        self._sr_update_estimate()
-
-    def _sr_params_changed(self):
-        self._sr_update_estimate()
-
     def _sr_grid_step(self):
         try:
             g = int(self.sr_grid.get().replace("°", "").strip())
@@ -1027,9 +1007,6 @@ class SunPage(T.Page):
             done.append("погода")
         if verdict:
             done.append("местность")
-        uncertain = (not weather) or (not verdict) or \
-            float(((weather or {}).get("weather") or {}).get("p", 1.0)) < 0.5 or \
-            bool(isinstance(verdict, dict) and verdict.get("sure") is False)
         tail = ("готово: " + ", ".join(done)) if done else "погода/местность не посчитались"
         self.h_drop_lbl.configure(text=f"{Path(path).name} — {tail}", text_color=C["mute"])
         self._sr_terrain_status()

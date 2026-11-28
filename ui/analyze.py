@@ -446,17 +446,14 @@ class AnalyzePage(T.Page):
         if offs and len(offs) == 1:
             label = convo.fmt_offset(next(iter(offs)))
             self._tz_locked, self._tz_allowed = True, [label]
-            note = "задан областью поиска, менять нельзя"
             cur = label
         elif offs:
             allowed = [convo.fmt_offset(h) for h in sorted(offs)]
             self._tz_locked, self._tz_allowed = False, ["Не знаю"] + allowed
-            note = "в этой области несколько поясов — выберите"
             if cur not in self._tz_allowed:
                 cur = "Не знаю"
         else:
             self._tz_locked, self._tz_allowed = False, convo.utc_offsets()
-            note = "область не выбрана — можно выбрать любой"
         if cur != self.conv_tz.get():
             self.conv_tz.set(cur)
         if self.app.pre.get("conv_tz") != cur:

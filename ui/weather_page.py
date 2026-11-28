@@ -158,7 +158,6 @@ class WeatherPage(T.Page):
         if path != self._run_path:
             return
         self._result = res
-        pval = ((res or {}).get("weather") or {}).get("p")
         try:
             self.app.remember_photo(path, weather=res)
         except Exception:  # noqa: BLE001
