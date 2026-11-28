@@ -2,8 +2,9 @@
 
 [Русская версия](README.ru.md) · **English**
 
-**GRASINT** is a desktop tool that helps estimate **where and when a photo was
-taken**. It collects independent clues from the image and cross-checks them:
+**GRASINT** is a desktop **photo geolocation** and **image OSINT** tool that
+helps estimate **where and when a photo was taken**. It collects independent
+clues from the image and cross-checks them:
 EXIF, GPS, map data, the sun and shadows, signs, weather, terrain, roads and
 plants. You get a set of hypotheses with the evidence for and against each one —
 not a magic "find the place" button.
@@ -199,6 +200,12 @@ it as the sole basis for legal, safety or financial decisions. You are solely
 responsible for complying with applicable laws, privacy rules and the terms of
 the services you use, and for how you use the results. Do not use the app to
 track, harass or identify people without their consent.
+
+## Keywords
+
+photo geolocation, image geolocation, image OSINT, geolocate a photo, find
+where a photo was taken, EXIF, GeoCLIP, OpenStreetMap, SunCalc, PyTorch,
+desktop app, Python, AGPL-3.0.
 
 ## Feedback
 

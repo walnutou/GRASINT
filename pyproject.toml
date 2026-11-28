@@ -8,6 +8,8 @@ description = "GRASINT — определение места съёмки по �
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "AGPL-3.0-or-later"}
+keywords = ["photo geolocation", "image geolocation", "osint", "exif",
+            "openstreetmap", "suncalc", "desktop app"]
 dynamic = ["version", "dependencies"]
 classifiers = [
     "Programming Language :: Python :: 3",

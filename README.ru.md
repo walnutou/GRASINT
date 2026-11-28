@@ -200,6 +200,12 @@ GRASINT выдаёт вероятностные гипотезы, а не гар
 Не применяйте программу для слежки, травли или установления личности людей
 без их согласия.
 
+## Ключевые слова
+
+photo geolocation, image geolocation, image OSINT, geolocate a photo, find
+where a photo was taken, EXIF, GeoCLIP, OpenStreetMap, SunCalc, PyTorch,
+desktop app, Python, AGPL-3.0.
+
 ## Обратная связь
 
 Ошибки и предложения — через **Issues** репозитория.
