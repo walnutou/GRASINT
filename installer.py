@@ -238,12 +238,13 @@ def gui():
     root.geometry("640x400")
     root.configure(bg="#14171c")
 
-    def L(text, size=11, color="#e8e8e8", **kw):
+    def L(text, size=11, color="#e8e8e8", bold=False):
         return tk.Label(root, text=text, bg="#14171c", fg=color,
-                        font=("Noto Sans", size), justify="left", anchor="w", **kw)
+                        font=("Noto Sans", size, "bold" if bold else "normal"),
+                        justify="left", anchor="w")
 
     local = (SRC / "app.py").is_file()
-    L("GRASINT", 22, weight="bold").pack(anchor="w", padx=24, pady=(22, 2))
+    L("GRASINT", 22, bold=True).pack(anchor="w", padx=24, pady=(22, 2))
     L("Установка на этот компьютер." if local else "Скачает и установит последнюю версию с GitHub.",
       11, "#9aa3ad").pack(anchor="w", padx=24)
     repo_var = tk.StringVar(value=DEFAULT_REPO)
