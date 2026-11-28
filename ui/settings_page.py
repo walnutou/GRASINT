@@ -559,6 +559,7 @@ class SettingsPage(T.Page):
         if not card._body.winfo_manager():
             card._body.pack(fill="x", pady=(0, 14))
         self._scroll_top()
+        self.after(60, self._scroll_top)
 
     def _show_home(self):
         self._current_detail = None
@@ -566,6 +567,7 @@ class SettingsPage(T.Page):
         self._build_home()
         self.home_view.pack(fill="both", expand=True)
         self._scroll_top()
+        self.after(60, self._scroll_top)
 
     def _scroll_top(self):
         try:
