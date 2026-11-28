@@ -20,7 +20,6 @@ class PlantsPage(T.Page):
         T.title(b, "Растения и ареалы")
         row = ctk.CTkFrame(b, fg_color="transparent")
         row.pack(fill="x", padx=PAD, pady=(0, 12))
-        T.button(row, "← В Местность", lambda: self.app.goto("terrain"), "ghost", width=160).pack(side="left")
 
         # ---- поиск по каталогу ----
         c = T.card(b)

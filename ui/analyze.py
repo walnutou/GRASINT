@@ -401,10 +401,13 @@ class AnalyzePage(T.Page):
         st = self.app.sess
         if not st or not st.get("exif"):
             self.tz_lbl.configure(text="")
+            self.tz_lbl.pack_forget()
             return
         off, src, _local = tzfilter.photo_offset(st["exif"])
         if off is None:
             self.tz_lbl.configure(text="В метаданных нет пояса камеры (OffsetTime) и времени GPS — по одному времени пояс не определить.")
+            if not self.tz_lbl.winfo_manager():
+                self.tz_lbl.pack(anchor="w", padx=18, pady=(2, 0))
             return
         mode = self.app.pre.get("tz_mode", "soft")
         names = tzfilter.regions_for(self.app.gaz, st["exif"])
@@ -412,6 +415,8 @@ class AnalyzePage(T.Page):
                "strict": "города с другим поясом отбрасываются"}[mode]
         self.tz_lbl.configure(text=f"В метаданных {tzfilter.fmt(off)} ({src}). В РФ это: {', '.join(names) or 'нет совпадений'}. "
                                    f"Сейчас: {eff}.")
+        if not self.tz_lbl.winfo_manager():
+            self.tz_lbl.pack(anchor="w", padx=18, pady=(2, 0))
 
     def _pre_where(self):
         self.app.show_overlay(

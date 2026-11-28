@@ -544,7 +544,7 @@ class SettingsPage(T.Page):
                 c._head.pack(fill="x", padx=18, pady=(8, 4))
             except Exception:  # noqa: BLE001
                 pass
-        card.pack(fill="x", padx=PAD, pady=(8, 12))
+        card.pack(fill="x", padx=PAD, pady=(14, 12))
         try:
             card._head.pack_forget()
         except Exception:  # noqa: BLE001

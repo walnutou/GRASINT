@@ -107,7 +107,6 @@ NAV = [
     ("plants", "Растения"),
 ]
 RAIL_FOR = {key: key for key, _name in NAV}
-RAIL_FOR["plants"] = "terrain"
 
 
 def validate_image(path):
