@@ -1,0 +1,46 @@
+# окружения и сборка
+.venv/
+.venv
+dist/
+build/
+__pycache__/
+*/__pycache__/
+.ruff_cache/
+*.pyc
+*.so
+*.pyd
+
+# пользовательские данные
+cache/
+history/
+logs/
+reports/
+runs/
+backups/
+*.backup-*
+*.before-restore-*
+.grasint-version
+
+# модели и крупные файлы (качаются отдельно / лежат в Releases)
+*.zip
+*.tar.gz
+
+# секреты
+.env
+config.json
+*.db
+*.sqlite
+*.jks
+*.keystore
+*.pem
+*.key
+
+# локальные скиллы и настройки проекта
+.opencode/
+
+# кэш генератора переводов
+tools/.i18n_cache.json
+
+# build artifacts
+*.spec
+release/GRASINT.exe

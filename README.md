@@ -15,7 +15,6 @@ linux/     Linux build: application sources, install.py, install.sh,
            installer.py, build_linux_installer.sh
 windows/   Windows build: the same sources with Windows fixes,
            installer.py (Python) and install.exe (binary)
-release/   Ready installers and the compiled application
 README.md  This file
 README.ru.md  Русская версия
 ```
@@ -24,8 +23,8 @@ README.ru.md  Русская версия
 
 ### Windows
 
-1. `release/install.exe` — the installer. It downloads the release archive, checks SHA-256 and the Ed25519 signature, unpacks the app, creates `.venv`, installs PyTorch (CPU) and the libraries, makes shortcuts in the Start menu and on the desktop, and downloads the neural-network weights (~7 GB). Use `install.exe --no-models` to skip the weights.
-2. `release/GRASINT.exe` — the compiled application with all libraries inside. No Python installation is needed. Models are downloaded on first use or via **Settings → Download for work**.
+1. `windows/install.exe` — the installer. It downloads the release archive, checks SHA-256 and the Ed25519 signature, unpacks the app, creates `.venv`, installs PyTorch (CPU) and the libraries, makes shortcuts in the Start menu and on the desktop, and downloads the neural-network weights (~7 GB). Use `install.exe --no-models` to skip the weights.
+2. `GRASINT.exe` — the compiled application with all libraries inside, attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest). No Python installation is needed. Models are downloaded on first use or via **Settings → Download for work**.
 
 If `GRASINT.exe` is not in the repository because of GitHub's 100 MB file limit, it is attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest).
 
@@ -117,7 +116,7 @@ docs/             screenshots and documentation
 
 ## License
 
-AGPL-3.0 — see [LICENSE](LICENSE). Third-party libraries, models and services keep their own licenses — see `THIRD_PARTY_LICENSES.md`.
+AGPL-3.0 — see [linux/LICENSE](linux/LICENSE). Third-party libraries, models and services keep their own licenses — see `THIRD_PARTY_LICENSES.md`.
 
 ## Disclaimer
 
