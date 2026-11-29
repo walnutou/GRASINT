@@ -1,4 +1,4 @@
-GRASINT — Windows
+﻿GRASINT — Windows
 
 ЭТО WINDOWS-СБОРКА
 Те же исходники, что и в linux/, но с исправлениями для Windows (см. ниже).
@@ -7,11 +7,12 @@ GRASINT — Windows
 1. Запустите install.exe (двойной щелчок).
    Или через Python: python installer.py
 2. Установщик скопирует приложение в %USERPROFILE%\GRASINT, создаст .venv,
-   поставит PyTorch (CPU) и библиотеки, сделает ярлыки в «Пуск» и на рабочем столе.
+   поставит PyTorch (CPU) и библиотеки, сделает ярлыки в «Пуск» и на рабочем столе
+   и скачает веса моделей (~7 ГБ).
 
 Требуется Python 3.10–3.14 с tkinter (python.org, галочка «tcl/tk»).
-Модели нейросетей (~7 ГБ) не входят: Settings -> Download for work
-или install.exe --models.
+Пропустить веса моделей: install.exe --no-models.
+Другой диск: install.exe --dir D:\GRASINT
 
 ЧТО ОТЛИЧАЕТСЯ ОТ LINUX-СБОРКИ
 * app.py: окно показывается на Windows и с customtkinter 6.x

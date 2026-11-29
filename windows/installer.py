@@ -414,6 +414,8 @@ def install_models(dest: Path, venv_py: Path):
     code = ("import sys; sys.path.insert(0, r'%s'); "
             "from core.models_install import download_all; "
             "r=download_all(); print(r); "
+            "from core.geoclip import GeoCLIPLocator; "
+            "GeoCLIPLocator(None, device='cpu').load(); print('GeoCLIP готов'); "
             "sys.exit(0 if not r['failed'] else 1)" % dest)
     subprocess.run([str(venv_py), "-u", "-c", code], cwd=str(dest))
 
@@ -464,8 +466,8 @@ def install(dest: Path, repo: str, api: str, models: bool,
     if models:
         install_models(dest, venv_py)
     else:
-        log("\nМодели не скачаны. Это можно сделать в приложении: "
-            "Settings -> Download for work (или запустить install.exe --models).")
+        log("\nМодели не скачаны (--no-models). Это можно сделать в приложении: "
+            "Settings -> Download for work.")
 
     log("\nГотово. Запуск: " + str(dest / "launcher.bat"))
     log("ExifTool (необязательно): положите exiftool.exe в папку tools/.")
@@ -484,7 +486,8 @@ def main():
     ap.add_argument("--dir", default=str(Path.home() / "GRASINT"))
     ap.add_argument("--repo", default=DEFAULT_REPO)
     ap.add_argument("--api", default=DEFAULT_API)
-    ap.add_argument("--models", action="store_true", help="скачать все веса (~7 ГБ)")
+    ap.add_argument("--no-models", action="store_true", help="не скачивать веса моделей (~7 ГБ)")
+    ap.add_argument("--models", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--no-deps", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--no-shortcut", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--patch-only", metavar="DIR", help="только применить патчи к папке")
@@ -492,7 +495,7 @@ def main():
     if a.patch_only:
         patch_only(Path(a.patch_only))
         return
-    install(Path(a.dir), a.repo, a.api, a.models,
+    install(Path(a.dir), a.repo, a.api, not a.no_models,
             deps=not a.no_deps, shortcuts=not a.no_shortcut)
 
 
