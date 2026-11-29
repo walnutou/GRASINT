@@ -45,14 +45,14 @@ README.ru.md  этот файл
 
 ```sh
 sudo pacman -S --needed python tk        # Arch; для Debian/Ubuntu: sudo apt install python3 python3-tk
-chmod +x GRASINT-arch-x86_64
-./GRASINT-arch-x86_64                    # откроет страницу установки в браузере
+chmod +x GRASINT-Setup
+./GRASINT-Setup                    # откроет страницу установки в браузере
 ```
 
 Тихая установка (без браузера, лог в терминал):
 
 ```sh
-./GRASINT-arch-x86_64 --silent --dir ~/GRASINT
+./GRASINT-Setup --silent --dir ~/GRASINT
 ```
 
 Установщик скачает `GRASINT-1.0.4-linux.zip` из последнего релиза, скопирует программу в `~/GRASINT`, создаст `.venv`, поставит PyTorch (CPU) и библиотеки, добавит пункт меню `grasint.desktop` и, если отметить, скачает 3D-карту (`streets-gl.zip`). Дальше запуск — из меню или через `~/GRASINT/launcher`.

@@ -45,14 +45,14 @@ Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall** (the e
 
 ```sh
 sudo pacman -S --needed python tk        # Arch; on Debian/Ubuntu: sudo apt install python3 python3-tk
-chmod +x GRASINT-arch-x86_64
-./GRASINT-arch-x86_64                    # opens the install page in the browser
+chmod +x GRASINT-Setup
+./GRASINT-Setup                    # opens the install page in the browser
 ```
 
 Silent install (no browser, logs to the terminal):
 
 ```sh
-./GRASINT-arch-x86_64 --silent --dir ~/GRASINT
+./GRASINT-Setup --silent --dir ~/GRASINT
 ```
 
 The installer downloads `GRASINT-1.0.4-linux.zip` from the latest release, copies the app to `~/GRASINT`, creates `.venv`, installs PyTorch (CPU) and the libraries, adds the `grasint.desktop` menu entry, and downloads the 3D map (`streets-gl.zip`) if you tick it. After that, start GRASINT from the menu or with `~/GRASINT/launcher`.

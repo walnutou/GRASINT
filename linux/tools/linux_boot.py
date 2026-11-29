@@ -34,7 +34,7 @@ def main() -> None:
         fail(f"GRASINT: не удалось распаковать установщик: {exc}")
     log = open("/tmp/grasint-installer.log", "ab")
     subprocess.Popen(
-        [python, str(app / "installer.py")],
+        [python, str(app / "installer.py")] + sys.argv[1:],
         cwd=str(app), stdout=log, stderr=log, stdin=subprocess.DEVNULL,
         start_new_session=True,
     )

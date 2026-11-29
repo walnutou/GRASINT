@@ -764,7 +764,37 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         if in_map and in_map(w):
             return
         try:
-            sf._parent_canvas.yview_scroll(step * 3, "units")
+            _c = sf._parent_canvas
+            _sr = str(_c.cget("scrollregion") or "").split()
+            _vh = _c.winfo_height()
+            if len(_sr) == 4:
+                try:
+                    _ch = float(_sr[3]) - float(_sr[1])
+                except ValueError:
+                    _ch = 0.0
+                if _ch and _ch <= _vh + 2:
+                    _c.yview_moveto(0)
+                    return "break"
+            _inc = int(float(_c.cget("yscrollincrement")) or 0)
+            _px = max(48, min(96, int(max(1, _vh) * 0.10)))
+            _units = max(1, _px // _inc) if _inc > 0 else 1
+            self._wheel_pending = getattr(self, "_wheel_pending", 0) + step * _units
+            if getattr(self, "_wheel_job", None) is None:
+                self._wheel_canvas = _c
+                self._wheel_job = self.after(16, self._apply_wheel)
+        except Exception:  # noqa: BLE001
+            pass
+        return "break"
+
+    def _apply_wheel(self):
+        self._wheel_job = None
+        cv = getattr(self, "_wheel_canvas", None)
+        delta = getattr(self, "_wheel_pending", 0)
+        self._wheel_pending = 0
+        if cv is None or not delta:
+            return
+        try:
+            cv.yview_scroll(int(delta), "units")
         except Exception:  # noqa: BLE001
             pass
 

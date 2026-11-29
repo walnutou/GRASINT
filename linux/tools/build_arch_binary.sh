@@ -8,7 +8,7 @@ VER=$(python3 -c "from core.version import __version__; print(__version__)")
 BASE="GRASINT-$VER-linux.zip"
 PY=${PYTHON:-python3}
 "$PY" -m PyInstaller --noconfirm --clean --onefile --noconsole \
-  --name GRASINT \
+  --name GRASINT-Setup \
   --distpath "$DIR/dist-arch" --workpath "$DIR/build-arch" --specpath "$DIR/build-arch" \
   --add-data "$DIR/$BASE:." tools/linux_boot.py
-printf 'готово: %s/dist-arch/GRASINT\n' "$DIR"
+printf 'готово: %s/dist-arch/GRASINT-Setup\n' "$DIR"
