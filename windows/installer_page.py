@@ -119,7 +119,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <div class="row"><input class="field" id="dir" value=""><button class="btn ghost small" data-i18n="pick" onclick="pickDir()"></button></div>
 <div class="card">
 <div class="opt"><div><b data-i18n="o1t"></b><small data-i18n="o1s"></small></div><span class="req" data-i18n="req"></span></div>
-<div class="opt"><div><b data-i18n="o2t"></b><small data-i18n="o2s"></small></div><span class="req" data-i18n="req"></span></div>
+<div class="opt"><div><b data-i18n="o2t"></b><small data-i18n="o2s"></small></div><span class="sw on" id="swModels" onclick="this.classList.toggle('on')"></span></div>
 <div class="opt"><div><b data-i18n="o3t"></b><small data-i18n="o3s"></small></div><span class="sw on" id="swShort" onclick="this.classList.toggle('on')"></span></div>
 </div></section>
 <section class="panel" id="p2"><span class="num">03</span>
@@ -232,7 +232,7 @@ async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST',
 headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:dirEl.value,lang:lang})});
 const j=await r.json();if(j.path){dirEl.value=j.path;localStorage.setItem('grasint_dir',j.path)}}
 async function start(){started=true;running=true;done=false;layout();
-const body={dir:dirEl.value,deps:true,models:true,lang:lang,keys:{},shortcuts:document.getElementById('swShort').classList.contains('on')};
+const body={dir:dirEl.value,deps:true,models:document.getElementById('swModels').classList.contains('on'),lang:lang,keys:{},shortcuts:document.getElementById('swShort').classList.contains('on')};
 KEYS.forEach(([id])=>{const v=document.getElementById(id).value.trim();if(v)body.keys[id]=v});
 localStorage.setItem('grasint_dir',body.dir);
 await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});

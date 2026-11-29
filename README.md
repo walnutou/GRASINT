@@ -23,8 +23,9 @@ README.ru.md  Русская версия
 
 ### Windows
 
-1. `windows/install.exe` — the installer. It opens the install page in the browser (no console): install folder, shortcuts, optional API keys and a progress page with percentages. It copies the embedded app, creates `.venv`, installs PyTorch (CPU) and the libraries, makes shortcuts, and downloads the neural-network weights (~7 GB).
-2. `GRASINT.exe` — the compiled application with all libraries inside, attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest). No Python installation is needed. Models are downloaded on first use or via **Settings → Download for work**.
+1. `GRASINT.exe` — the main file. On the first run it opens the install page in the browser (no console): install folder, shortcuts, optional API keys and a progress page with percentages. It copies the embedded app, creates `.venv`, installs PyTorch (CPU) and the libraries, makes shortcuts, and downloads the weights (~7 GB). After that, every next launch starts GRASINT directly; `GRASINT.exe --install` forces the installer again.
+2. `GRASINT-portable.exe` — the compiled application with all libraries inside, attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest). No Python and no installation needed. Models are downloaded on first use or via **Settings → Download for work**.
+3. `windows/install.exe` — the explicit installer (same page) if you want to install without the launcher mode.
 
 If `GRASINT.exe` is not in the repository because of GitHub's 100 MB file limit, it is attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest).
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -21,7 +22,9 @@ from installer_page import WEB_HTML
 
 HTML = WEB_HTML
 if os.environ.get("GRASINT_TEST_NOMODELS") == "1":
-    HTML = HTML.replace("models:true", "models:false")
+    HTML = HTML.replace(
+        "models:document.getElementById('swModels').classList.contains('on')",
+        "models:false")
 
 HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 SRC = HERE / "appsrc"
@@ -30,6 +33,31 @@ if not (SRC / "app.py").is_file():
 
 CREATE_NO_WINDOW = 0x08000000
 DEFAULT_DIR = str(Path.home() / "GRASINT")
+
+
+def _saved_dir() -> Path:
+    f = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "GRASINT" / "installer_dir"
+    try:
+        p = Path(f.read_text(encoding="utf-8").strip())
+        if p.is_dir():
+            return p
+    except Exception:
+        pass
+    return Path(DEFAULT_DIR)
+
+
+def _remember_dir(path: Path):
+    try:
+        f = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "GRASINT" / "installer_dir"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(str(path), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _installed(path: Path) -> bool:
+    return (path / "app.py").is_file() and \
+        (path / ".venv" / "Scripts" / "pythonw.exe").is_file()
 
 
 def config_path() -> Path:
@@ -77,6 +105,11 @@ class State:
                     self.progress = max(self.progress, 66)
                 elif line.startswith("5/5"):
                     self.progress = max(self.progress, 74)
+                m = re.match(r"\[(\d+)/(\d+)\]", line.strip())
+                if m:
+                    self.progress = max(
+                        self.progress,
+                        88 + int(10 * int(m.group(1)) / max(1, int(m.group(2)))))
             del self.log[:-500]
 
     def step(self, p, msg):
@@ -146,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(HTML, "text/html")
         elif self.path == "/api/init":
-            self._json({"dir": DEFAULT_DIR, "lang": "ru"})
+            self._json({"dir": str(_saved_dir()), "lang": "ru"})
         elif self.path == "/api/state":
             self._json(ST.snapshot())
         else:
@@ -168,6 +201,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"ok": False, "error": "Установка уже идёт"})
                     return
             dest = Path(str(body.get("dir") or DEFAULT_DIR)).expanduser()
+            _remember_dir(dest)
             save_options({"lang": str(body.get("lang") or "ru")})
             keys = body.get("keys") or {}
             if isinstance(keys, dict):
@@ -198,6 +232,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    if "--install" not in sys.argv:
+        dest = _saved_dir()
+        if _installed(dest):
+            pyw = dest / ".venv" / "Scripts" / "pythonw.exe"
+            subprocess.Popen([str(pyw), str(dest / "app.py")], cwd=str(dest),
+                             creationflags=CREATE_NO_WINDOW)
+            return
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
     try:

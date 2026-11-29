@@ -717,6 +717,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             if args is not None:
                 try:
                     orig(*args)
+                    canvas.update_idletasks()
                 except Exception:  # noqa: BLE001
                     pass
         def _command(*args):
@@ -801,6 +802,7 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
             _px = max(48, min(96, int(max(1, _c.winfo_height()) * 0.10)))
             _units = max(1, _px // _inc) if _inc > 0 else 1
             _c.yview_scroll(step * _units, "units")
+            _c.update_idletasks()
         except Exception:  # noqa: BLE001
             pass
         return "break"

@@ -254,6 +254,7 @@ def patch_tree(dest: Path):
         "            _px = max(48, min(96, int(max(1, _c.winfo_height()) * 0.10)))\n"
         "            _units = max(1, _px // _inc) if _inc > 0 else 1\n"
         "            _c.yview_scroll(step * _units, \"units\")\n"
+        "            _c.update_idletasks()\n"
         "        except Exception:  # noqa: BLE001\n"
         "            pass\n"
         "        return \"break\"\n",
@@ -276,6 +277,7 @@ def patch_tree(dest: Path):
         "            if args is not None:\n"
         "                try:\n"
         "                    orig(*args)\n"
+        "                    canvas.update_idletasks()\n"
         "                except Exception:  # noqa: BLE001\n"
         "                    pass\n"
         "        def _command(*args):\n"
