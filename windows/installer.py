@@ -449,6 +449,7 @@ def install_portable(dest: Path, payload: Path, *, models=True, shortcuts=True,
     total = max(1, payload.stat().st_size)
     tmp = dest / "GRASINT.exe.part"
     done = 0
+    last = -1
     log("Копирую готовую программу со всеми библиотеками и 3D-картой…")
     with payload.open("rb") as fin, tmp.open("wb") as fout:
         while True:
@@ -457,7 +458,10 @@ def install_portable(dest: Path, payload: Path, *, models=True, shortcuts=True,
                 break
             fout.write(chunk)
             done += len(chunk)
-            progress(5 + int(82 * done / total), "Копирую GRASINT.exe")
+            pct = 5 + int(82 * done / total)
+            if pct != last:
+                last = pct
+                progress(pct, "")
     tmp.replace(dest / "GRASINT.exe")
     log("Скопировано: " + str(dest / "GRASINT.exe"))
     (dest / "README-Windows.txt").write_text(PORTABLE_README, encoding="utf-8")

@@ -154,7 +154,8 @@ class State:
     def step(self, p, msg):
         with self.lock:
             self.progress = max(self.progress, int(p))
-        self.add(msg)
+        if msg:
+            self.add(msg)
 
     def snapshot(self):
         with self.lock:
