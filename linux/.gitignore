@@ -47,3 +47,6 @@ release/GRASINT.exe
 
 # single-file installer build artifact
 GRASINT.sh
+
+dist-arch/
+build-arch/
