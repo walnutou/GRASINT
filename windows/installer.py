@@ -441,6 +441,74 @@ PORTABLE_README = """GRASINT — Windows
 """
 
 
+UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\GRASINT"
+
+UNINSTALL_PS1 = r"""$ErrorActionPreference = 'SilentlyContinue'
+$dest = Split-Path -Parent $MyInvocation.MyCommand.Path
+Remove-Item (Join-Path $env:USERPROFILE 'Desktop\GRASINT.lnk') -Force
+Remove-Item (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\GRASINT.lnk') -Force
+Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\GRASINT' -Recurse -Force
+$script = "Start-Sleep -Seconds 2; Remove-Item -LiteralPath '$dest' -Recurse -Force"
+Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',$script
+"""
+
+
+def _app_version() -> str:
+    here = Path(__file__).resolve().parent
+    candidates = [
+        here / "core" / "version.py",
+        Path(getattr(sys, "_MEIPASS", here)) / "appsrc" / "core" / "version.py",
+        here / "appsrc" / "core" / "version.py",
+    ]
+    for path in candidates:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        found = re.search(r'__version__\s*=\s*"([^"]+)"', text)
+        if found:
+            return found.group(1)
+    return "0.0.0"
+
+
+def register_uninstall(dest: Path) -> None:
+    """Запись в «Установка и удаление программ» (HKCU, без прав админа)."""
+    if os.name != "nt":
+        return
+    dest = Path(dest).resolve()
+    uninstall = dest / "uninstall.ps1"
+    try:
+        uninstall.write_text(UNINSTALL_PS1, encoding="utf-8")
+    except OSError:
+        return
+    version = _app_version()
+    command = (f'powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass '
+               f'-File "{uninstall}"')
+    try:
+        import winreg
+
+        key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, UNINSTALL_KEY)
+        strings = {
+            "DisplayName": f"GRASINT {version}",
+            "DisplayVersion": version,
+            "Publisher": "walnutou",
+            "DisplayIcon": str(dest / "GRASINT.exe"),
+            "InstallLocation": str(dest),
+            "UninstallString": command,
+            "QuietUninstallString": command,
+        }
+        for name, value in strings.items():
+            winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
+        exe = dest / "GRASINT.exe"
+        size_kb = exe.stat().st_size // 1024 if exe.is_file() else 0
+        winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, size_kb)
+        winreg.SetValueEx(key, "NoModify", 0, winreg.REG_DWORD, 1)
+        winreg.SetValueEx(key, "NoRepair", 0, winreg.REG_DWORD, 1)
+        winreg.CloseKey(key)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def install_portable(dest: Path, payload: Path, *, models=True, shortcuts=True,
                      three_d=True, progress=lambda p, m: None, log=log):
     """Установка готового GRASINT.exe из встроенного payload (без venv и Python)."""
@@ -465,6 +533,7 @@ def install_portable(dest: Path, payload: Path, *, models=True, shortcuts=True,
     tmp.replace(dest / "GRASINT.exe")
     log("Скопировано: " + str(dest / "GRASINT.exe"))
     (dest / "README-Windows.txt").write_text(PORTABLE_README, encoding="utf-8")
+    register_uninstall(dest)
     if shortcuts:
         progress(90, "Создаю ярлыки")
         for lnk in make_exe_shortcuts(dest):
@@ -661,6 +730,7 @@ def install(dest: Path, repo: str, api: str, models: bool,
         log("\nМодели не скачаны (--no-models). Это можно сделать в приложении: "
             "Settings -> Download for work.")
 
+    register_uninstall(dest)
     log("\nГотово. Запуск: " + str(dest / "launcher.bat"))
     log("ExifTool (необязательно): положите exiftool.exe в папку tools/.")
 

@@ -37,6 +37,8 @@ Model weights (~7 GB) are downloaded inside the app: **Settings -> Download for 
 
 Requirements: Windows 10/11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models.
 
+Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall** (the entry is removed together with the folder and shortcuts).
+
 ### Linux
 
 #### Arch Linux and other x86_64 distributions (prebuilt)
