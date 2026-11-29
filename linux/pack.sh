@@ -9,5 +9,7 @@ rm -f "$NAME"
 zip -q -r "$NAME" . \
   -x ".venv/*" -x "dist/*" -x "build/*" -x "__pycache__/*" -x "*.pyc" \
   -x "cache/*" -x "history/*" -x "logs/*" -x "reports/*" -x "backups/*" \
-  -x ".git/*" -x "*.backup-*" -x "*.before-restore-*" -x "*.zip"
+  -x "assets/streets-gl/*" \
+  -x ".git/*" -x "*.backup-*" -x "*.before-restore-*" -x "*.zip" \
+  -x "GRASINT.sh"
 echo "готово: $DIR/$NAME"

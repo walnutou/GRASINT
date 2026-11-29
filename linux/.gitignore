@@ -44,3 +44,6 @@ tools/.i18n_cache.json
 # build artifacts
 *.spec
 release/GRASINT.exe
+
+# single-file installer build artifact
+GRASINT.sh

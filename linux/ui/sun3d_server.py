@@ -215,6 +215,8 @@ def streets_url(lat: float | None = None, lon: float | None = None,
 def open_streets(lat: float | None = None, lon: float | None = None,
                  name: str = "", *, date: str = "", time: str = "",
                  epoch=None) -> bool:
+    if not (STREETS / "index.html").is_file():
+        return False
     # Карта открывается во встроенном Chromium в полном качестве: он
     # справляется без ручной оптимизации. Координаты, дата и время
     # передаются в URL, поэтому карта сразу показывает нужный момент.

@@ -102,15 +102,17 @@ def download_models(dest: Path, python: str, log):
     return rc == 0
 
 
-def copy_app(source: Path, dest: Path):
+def copy_app(source: Path, dest: Path, skip_3d: bool = False):
     dest.mkdir(parents=True, exist_ok=True)
     for item in source.iterdir():
         if item.name in SKIP or item.name in SKIP_FILES or item.suffix == ".zip":
             continue
         target = dest / item.name
         if item.is_dir():
-            shutil.copytree(item, target, dirs_exist_ok=True,
-                            ignore=shutil.ignore_patterns(*SKIP, "*.pyc"))
+            ignore = shutil.ignore_patterns(*SKIP, "*.pyc")
+            if skip_3d and item.name == "assets":
+                ignore = shutil.ignore_patterns(*SKIP, "*.pyc", "streets-gl")
+            shutil.copytree(item, target, dirs_exist_ok=True, ignore=ignore)
         else:
             shutil.copy2(item, target)
 
@@ -278,8 +280,48 @@ def launch_app(launcher: Path):
         subprocess.Popen([str(launcher)], start_new_session=True)
 
 
+def fetch_3d_asset(repo: str, dest: Path, log, api: str = DEFAULT_API) -> bool:
+    """Download the optional Streets GL 3D map asset into dest/assets/streets-gl."""
+    try:
+        url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
+        req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            doc = json.loads(r.read().decode("utf-8"))
+        asset = next((a for a in (doc.get("assets") or [])
+                      if str(a.get("name", "")) == "streets-gl.zip"), None)
+        if asset is None:
+            log("3D-карта: в релизе нет streets-gl.zip — пропускаю.")
+            return False
+        log("Скачиваю 3D-карту Streets GL…")
+        tmp = dest / ".streets-gl.zip.part"
+        _download(asset["browser_download_url"], tmp, log)
+        digest = str(asset.get("digest") or "")
+        if digest.lower().startswith("sha256:"):
+            got = hashlib.sha256(tmp.read_bytes()).hexdigest()
+            if got != digest.split(":", 1)[1].lower():
+                tmp.unlink(missing_ok=True)
+                log("3D-карта: SHA-256 не совпал — пропускаю.")
+                return False
+        target = dest / "assets"
+        target.mkdir(parents=True, exist_ok=True)
+        root = target.resolve()
+        with zipfile.ZipFile(tmp) as z:
+            for name in z.namelist():
+                out = (target / name).resolve()
+                if root != out and root not in out.parents:
+                    raise ValueError("небезопасный путь в архиве 3D-карты")
+            z.extractall(target)
+        tmp.unlink(missing_ok=True)
+        ok = (target / "streets-gl" / "index.html").is_file()
+        log("3D-карта готова." if ok else "3D-карта: архив без streets-gl.")
+        return ok
+    except Exception as e:  # noqa: BLE001
+        log("3D-карта не скачалась: " + str(e)[:160])
+        return False
+
+
 def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=False,
-            venv=None, shortcut=True, models=True, log=print):
+            venv=None, shortcut=True, models=True, threed=True, log=print):
     dest = dest.expanduser().resolve()
     local = (SRC / "app.py").is_file()
     tmp = None
@@ -290,7 +332,10 @@ def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=Fal
         else:
             source, tmp = fetch_release(repo or DEFAULT_REPO, log, api)
         log(f"Копирую в {dest}")
-        copy_app(source, dest)
+        has_3d = (source / "assets" / "streets-gl").is_dir()
+        copy_app(source, dest, skip_3d=not threed)
+        if threed and not has_3d:
+            fetch_3d_asset(repo or DEFAULT_REPO, dest, log, api)
     finally:
         if tmp:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -825,6 +870,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <div class="card">
 <div class="opt"><div><b data-i18n="o1t"></b><small data-i18n="o1s"></small></div><span class="req" data-i18n="req"></span></div>
 <div class="opt"><div><b data-i18n="o2t"></b><small data-i18n="o2s"></small></div><span class="req" data-i18n="req"></span></div>
+<div class="opt"><div><b data-i18n="o3t"></b><small data-i18n="o3s"></small></div><div class="sw on" id="threed" onclick="this.classList.toggle('on')"></div></div>
 </div></section>
 <section class="panel" id="p2"><span class="num">03</span>
 <div class="peek"><span class="peek-s" data-i18n="step" data-num="03"></span><div><div class="peek-t" data-i18n="keys"></div><div class="peek-d" data-i18n="keys_d"></div></div></div>
@@ -859,6 +905,7 @@ b3:"• Ключи API можно пропустить — приложение 
 folder:"Папка",folder_d:"Куда ставить, ставить ли окружение и веса.",k1:"Шаг 02 · Папка",
 h1:"Куда установить",o1t:"Окружение и зависимости",o1s:"venv, PyTorch CPU, библиотеки — один раз",
 o2t:"Веса моделей",o2s:"9 компонентов, ~7 ГБ, только отсутствующие",
+o3t:"3D-карта Streets GL",o3s:"солнце и тени в 3D, ~100 МБ",
 keys:"Ключи",keys_d:"Сервисы карт, погоды и растений — по желанию.",k2:"Шаг 03 · Ключи",
 h2:"Ключи API",l2:"Необязательно. Пустое поле — ключ не сохраняется.",
 install:"Установка",install_d:"Скачивание, проверка и запуск приложения.",k3:"Шаг 04 · Установка",
@@ -876,6 +923,7 @@ b3:"• API keys are optional — the app runs without them.",
 folder:"Folder",folder_d:"Where to install, plus environment and weights.",k1:"Step 02 · Folder",
 h1:"Install location",o1t:"Environment and dependencies",o1s:"venv, PyTorch CPU, libraries — one time",
 o2t:"Model weights",o2s:"9 components, ~7 GB, missing ones only",
+o3t:"Streets GL 3D map",o3s:"sun and shadows in 3D, ~100 MB",
 keys:"Keys",keys_d:"Maps, weather and plant services — optional.",k2:"Step 03 · Keys",
 h2:"API keys",l2:"Optional. An empty field is not saved.",
 install:"Install",install_d:"Download, verification and launch.",k3:"Step 04 · Install",
@@ -935,7 +983,7 @@ async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST',
 headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:dirEl.value,lang:lang})});
 const j=await r.json();if(j.path){dirEl.value=j.path;localStorage.setItem('grasint_dir',j.path)}}
 async function start(){started=true;running=true;done=false;layout();
-const body={dir:dirEl.value,deps:true,models:true,lang:lang,keys:{}};
+const body={dir:dirEl.value,deps:true,models:true,threed:document.getElementById('threed').classList.contains('on'),lang:lang,keys:{}};
 KEYS.forEach(([id])=>{const v=document.getElementById(id).value.trim();if(v)body.keys[id]=v});
 localStorage.setItem('grasint_dir',body.dir);
 await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1130,6 +1178,7 @@ def run_web():
                 lang = str(body.get("lang") or "ru")
                 lang = lang if lang in ("ru", "en") else "ru"
                 deps = models = True  # mandatory steps in the web wizard
+                threed = bool(body.get("threed", True))
                 if st.running:
                     return self._json({"ok": False, "error": "уже идёт"})
                 st.running = True; st.done = False; st.log.clear(); st.progress = 2.0
@@ -1141,7 +1190,7 @@ def run_web():
                             st.log.append(str(m))
                             st.progress = min(95.0, st.progress + 2.5)
                         _, launcher = install(Path(dest), repo=DEFAULT_REPO,
-                                              skip_deps=not deps, models=models,
+                                              skip_deps=not deps, models=models, threed=threed,
                                               shortcut=True, log=log)
                         save_keys({"lang": lang})
                         if keys:

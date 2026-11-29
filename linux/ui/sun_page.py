@@ -982,7 +982,7 @@ class SunPage(T.Page):
         ok = sun3d_server.open_streets(lat, lon, label,
                                        date=day, time=clock, epoch=epoch)
         if not ok:
-            self.app.toast("Не удалось открыть Streets GL", 5000)
+            self.app.toast("3D-карта не установлена — запустите установщик с галочкой «3D-карта Streets GL»", 6000)
 
     def _open_site(self):
         st = self.app.sess
