@@ -106,6 +106,30 @@ class SunPage(T.Page):
         self.v["time"].trace_add("write", lambda *_: self._sync_slider_from_field())
         self.v["bear"].trace_add("write", lambda *_: self._on_time_slider(self.time_slider.get()))
 
+        # ---- 3D просмотр (Streets GL) ----
+        sc = T.card(b)
+        sc.pack(fill="x", padx=PAD, pady=(0, 12))
+        hdr = ctk.CTkFrame(sc, fg_color="transparent")
+        hdr.pack(fill="x", padx=18, pady=(14, 2))
+        T.label(hdr, "3D: солнце и тени", 15, weight="bold").pack(side="left")
+        self.sun_meta = T.muted(sc, "", 11, wraplength=820, justify="left")
+        self.sun_meta.pack(anchor="w", padx=18, pady=(4, 2))
+        T.muted(sc, "Настоящие 3D-здания, крыши, деревья и дороги. Карта откроется "
+                    "на выбранной точке с солнцем и тенями на указанные дату и время. "
+                    "Sunpath получает эти же данные в буфер обмена.", 11,
+                wraplength=820).pack(anchor="w", padx=18, pady=(0, 6))
+        row3 = ctk.CTkFrame(sc, fg_color="transparent")
+        row3.pack(fill="x", padx=18, pady=(4, 14))
+        T.button(row3, "Открыть 3D в браузере", self._open_streets,
+                 "primary", width=250, height=40).pack(side="right")
+        T.button(row3, "Sunpath", self._open_sunpath,
+                 "ghost", width=130, height=40).pack(side="right", padx=(0, 8))
+        T.muted(row3, "Streets GL · OSM · MIT", 10).pack(side="left")
+        for _key in ("date", "time", "tz"):
+            self.v[_key].trace_add("write", lambda *_: self._update_sun_meta())
+        self._update_sun_meta()
+
+
         # ============================================================
         #  БЛОК 2: направление камеры + визуализатор
         # ============================================================
@@ -896,6 +920,68 @@ class SunPage(T.Page):
 
     def _when(self):
         return sun.make_local(self.v["date"].get(), self.v["time"].get(), self._tz_text(self.v["tz"]))
+
+    def _sun_meta_text(self):
+        st = self.app.sess or {}
+        pt = st.get("point")
+        day = self.v["date"].get().strip() or date.today().isoformat()
+        clock = self.v["time"].get().strip() or datetime.now().strftime("%H:%M")
+        tz = self._tz_text(self.v["tz"]) or "—"
+        if pt:
+            label = str(pt.get("label") or "").strip()
+            where = f"{pt['lat']:.6f}, {pt['lon']:.6f}"
+            if label:
+                where = f"{label} · {where}"
+        else:
+            where = "точка не выбрана"
+        ex = st.get("exif") or {}
+        source = "EXIF" if (ex.get("taken") or ex.get("gps")) else "вручную"
+        return f"Данные: {day} {clock} ({tz}) · {where} · {source}"
+
+    def _update_sun_meta(self):
+        if hasattr(self, "sun_meta"):
+            self.sun_meta.configure(text=self._sun_meta_text())
+
+    def _open_sunpath(self):
+        st = self.app.sess or {}
+        pt = st.get("point")
+        if pt:
+            day = self.v["date"].get().strip()
+            clock = self.v["time"].get().strip()
+            text = f"{day} {clock} {self._tz_text(self.v['tz'])} {pt['lat']:.6f}, {pt['lon']:.6f}"
+            try:
+                self.clipboard_clear()
+                self.clipboard_append(text)
+                self.update_idletasks()
+                note = "Данные скопированы — вставь их в Sunpath."
+            except Exception:
+                note = "Открываю Sunpath. Данные: " + text
+        else:
+            note = "Sunpath открыт без данных: точка не выбрана."
+        T.open_url("https://andrewmarsh.com/apps/staging/sunpath3d.html")
+        self.app.toast(note, 6000)
+
+    def _open_streets(self):
+        from . import sun3d_server
+        st = self.app.sess or {}
+        pt = st.get("point")
+        if not pt:
+            self.err.configure(text="Сначала выберите точку или загрузите фото с GPS.")
+            self.app.toast("3D открывается на выбранной точке — сейчас её нет", 5000)
+            return
+        self.err.configure(text="")
+        day = self.v["date"].get().strip()
+        clock = self.v["time"].get().strip()
+        try:
+            when = self._when()
+            epoch = int(when.timestamp() * 1000)
+        except Exception:
+            epoch = 0
+        ok = sun3d_server.open_streets(pt.get("lat"), pt.get("lon"),
+                                       str(pt.get("label") or ""),
+                                       date=day, time=clock, epoch=epoch)
+        if not ok:
+            self.app.toast("Не удалось открыть Streets GL", 5000)
 
     def _open_site(self):
         st = self.app.sess

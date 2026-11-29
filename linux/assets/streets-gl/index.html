@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRASINT · 3D город</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b0d12;
+    font:13px system-ui,sans-serif;color:#111827}
+  #city-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+
+  #help-btn{position:fixed;left:14px;top:74px;z-index:20;width:36px;height:36px;
+    border-radius:50%;background:#fff;border:1px solid #cbd5e1;color:#000;
+    font:700 18px/1 system-ui,sans-serif;cursor:pointer;
+    box-shadow:0 2px 10px rgba(0,0,0,.22)}
+  #help-btn:hover{background:#f1f5f9;border-color:#94a3b8}
+
+  #fps-chip{position:fixed;left:58px;top:74px;z-index:20;height:36px;line-height:34px;
+    padding:0 12px;border-radius:18px;background:#fff;border:1px solid #cbd5e1;
+    color:#000;font:700 12px/34px system-ui,sans-serif;pointer-events:none;
+    box-shadow:0 2px 10px rgba(0,0,0,.22);white-space:nowrap}
+  #fps-chip.low{color:#b91c1c;border-color:#fca5a5}
+
+  #date-bar{position:fixed;right:14px;bottom:74px;z-index:20;display:flex;align-items:center;
+    gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #cbd5e1;
+    box-shadow:0 2px 10px rgba(0,0,0,.22);font:600 12px system-ui,sans-serif;color:#111827}
+  #date-bar label{color:#6b7280;font-weight:600}
+  #date-bar input{height:28px;padding:0 6px;border:1px solid #cbd5e1;border-radius:6px;
+    background:#fff;color:#111827;font:600 12px system-ui,sans-serif}
+  #date-bar button{height:28px;padding:0 10px;border:1px solid #cbd5e1;border-radius:6px;
+    background:#fff;color:#111827;font:600 12px system-ui,sans-serif;cursor:pointer}
+  #date-bar button:hover{background:#f1f5f9;border-color:#94a3b8}
+  @media(max-width:600px){#date-bar{right:8px;bottom:70px}}
+
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(8px);
+    z-index:40;max-width:80vw;background:#111827;color:#fff;border:1px solid #374151;
+    border-radius:10px;padding:10px 16px;font:600 12px/1.4 system-ui;text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+    box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  #dupe{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(15,23,42,.55);padding:20px}
+  #dupe.show{display:flex}
+  #dupe-card{max-width:540px;background:#fff;color:#111827;border:1px solid #d1d5db;
+    border-radius:14px;padding:22px 24px;box-shadow:0 24px 80px rgba(0,0,0,.45);text-align:center}
+  #dupe-card b{font-size:16px}
+  #dupe-card p{margin:8px 0 14px;font-size:12px;color:#4b5563;line-height:1.5}
+
+  #help{position:fixed;inset:0;z-index:30;display:none;background:rgba(15,23,42,.55);
+    padding:20px;overflow:auto}
+  #help.open{display:flex;align-items:center;justify-content:center}
+  #help-card{width:min(560px,94vw);max-height:90vh;overflow:auto;overscroll-behavior:contain;
+    background:#fff;border:1px solid #d1d5db;border-radius:14px;
+    box-shadow:0 24px 80px rgba(0,0,0,.45);padding:22px 26px 20px;position:relative;
+    color:#111827}
+  #help-close{position:absolute;top:10px;right:14px;background:transparent;border:0;
+    color:#6b7280;font-size:26px;line-height:1;cursor:pointer;padding:2px 6px}
+  #help-close:hover{color:#000}
+  #help-card h2{margin:0 26px 6px 0;font-size:21px;font-weight:700;color:#000}
+  #help-card h3{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:#6b7280}
+  #help-card p.hint{margin:0 0 12px;font-size:12px;line-height:1.55;color:#4b5563}
+  .now{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0 0 10px}
+  .now dt{color:#6b7280}
+  .now dd{margin:0;color:#111827;word-break:break-word}
+  .now dd.fps{font-size:20px;font-weight:700;line-height:1.2;color:#047857}
+  .now dd.fps-bad{color:#b91c1c}
+  .now dd.fps-good{color:#047857}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 15px;
+    border-radius:8px;border:1px solid #d1d5db;background:#fff;color:#111827;
+    font:600 12px system-ui;cursor:pointer;text-decoration:none}
+  .btn:hover{background:#f3f4f6;border-color:#9ca3af}
+  .btn.primary{background:#111827;border-color:#111827;color:#fff}
+  .btn.primary:hover{background:#000;border-color:#000}
+  .btn:disabled{opacity:.55;cursor:default}
+  .tier-ok{color:#047857;font-weight:600}
+  .tier-soft{color:#b45309;font-weight:600}
+  @media(max-width:600px){
+    #help{padding:10px}
+    #help-card{padding:18px 16px}
+    .now{grid-template-columns:1fr;gap:2px 0}
+    .now dd{margin-bottom:6px}
+    #fps-chip{left:56px}
+  }
+</style>
+</head>
+<body>
+<iframe id="city-frame" src="about:blank" allow="fullscreen" referrerpolicy="no-referrer"></iframe>
+<button id="help-btn" type="button" title="О карте" aria-label="О карте"
+        aria-haspopup="dialog">?</button>
+<div id="fps-chip" title="FPS карты">— FPS</div>
+<div id="date-bar" title="Дата на карте">
+  <label for="map-date">Дата</label>
+  <input id="map-date" type="date" aria-label="Дата на карте">
+  <button id="date-today" type="button">Сегодня</button>
+  <button id="date-minus3" type="button">−3 мес.</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="dupe" role="alertdialog" aria-modal="true" aria-labelledby="dupe-title">
+  <div id="dupe-card">
+    <b id="dupe-title">Карта уже открыта в другой вкладке</b>
+    <p id="dupe-text">Чтобы не грузить видеокарту, эта вкладка остановлена.</p>
+    <button class="btn primary" id="dupe-take" type="button">Использовать эту вкладку</button>
+  </div>
+</div>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" aria-hidden="true">
+  <div id="help-card">
+    <button id="help-close" type="button" aria-label="Закрыть">×</button>
+    <h2 id="help-title">3D-карта</h2>
+    <p class="hint">Карта работает во встроенном Chromium с аппаратным ускорением.
+      Отдельная оптимизация не нужна: Chromium сам держит плавную картинку.
+      Если открыть карту повторно, лишняя вкладка остановится.</p>
+
+    <h3>Сейчас</h3>
+    <dl id="help-now" class="now"></dl>
+
+    <div class="actions">
+      <button class="btn primary" id="help-gpu" type="button">Открыть в Chromium</button>
+      <button class="btn" id="help-copy" type="button">Скопировать отчёт</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Один активный город. Пока он открыт — его здания/крыши/деревья живут
+// в памяти iframe. При смене города старый iframe выгружается целиком,
+// затем загружается новый. Старый город не остаётся в памяти.
+(() => {
+  const frame = document.getElementById('city-frame');
+  const help = document.getElementById('help');
+  const helpNow = document.getElementById('help-now');
+  const gpuBtn = document.getElementById('help-gpu');
+  const fpsChip = document.getElementById('fps-chip');
+
+  let version = -1;
+  let stopped = false;
+  let fpsValue = null;
+  let fpsCell = null;
+  let measuringFps = false;
+
+  // ---- дата карты --------------------------------------------------------
+  // Пустое значение — «сегодня»: карта живёт по текущим дате и времени.
+  const DATE_KEY = 'grasint-map-date';
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const startParams = new URLSearchParams(location.search);
+  let mapDate = '';
+  let mapTime = '';
+  let mapEpoch = 0;
+  let lastCity = {lat: 55.751244, lon: 37.618423, version: 0};
+  try {
+    const saved = localStorage.getItem(DATE_KEY) || '';
+    if (DATE_RE.test(saved)) mapDate = saved;
+  } catch (_) {}
+  // Дата и время из Sun-вкладки главнее сохранённых: карта должна открыться
+  // ровно на тот момент, для которого считали солнце.
+  const startDate = startParams.get('date') || '';
+  const startTime = startParams.get('time') || '';
+  const startEpoch = Number(startParams.get('t') || 0);
+  if (DATE_RE.test(startDate)) {
+    mapDate = startDate;
+    mapTime = TIME_RE.test(startTime) ? startTime : '';
+    mapEpoch = Number.isFinite(startEpoch) && startEpoch > 0 ? Math.round(startEpoch) : 0;
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function dateParam() {
+    if (!mapDate) return '';
+    let out = '&date=' + encodeURIComponent(mapDate);
+    if (mapTime) out += '&time=' + encodeURIComponent(mapTime);
+    if (mapEpoch) out += '&t=' + mapEpoch;
+    return out;
+  }
+
+  function mapUrl(city, hash) {
+    const lat = Number(city.lat).toFixed(5);
+    const lon = Number(city.lon).toFixed(5);
+    const cam = hash && hash.split(',').length === 5
+      ? hash
+      : `#${lat},${lon},-15,0,900`;
+    return `./map.html?quality=${quality}${dateParam()}` +
+      `&v=${encodeURIComponent(city.version)}${cam}`;
+  }
+
+  function detectGpu() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      if (!gl) return {tier: 'low', renderer: 'WebGL недоступен', hardware: false};
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const renderer = ext
+        ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '')
+        : String(gl.getParameter(gl.RENDERER) || '');
+      const soft = /swiftshader|llvmpipe|software|basic render|mesa offscreen/i.test(renderer);
+      return {tier: soft ? 'low' : 'high', renderer: renderer || 'неизвестно', hardware: !soft};
+    } catch (_) {
+      return {tier: 'low', renderer: 'ошибка WebGL', hardware: false};
+    }
+  }
+
+  const GPU = detectGpu();
+  const params = startParams;
+  const forced = params.get('quality');
+  // Полное качество по умолчанию: Chromium его держит. Пониженные режимы
+  // остаются только как явный параметр URL для отладки.
+  let quality = (forced === 'low' || forced === 'minimal') ? forced : 'high';
+
+  function applyScale() {
+    const raw = params.get('scale');
+    let scale = raw ? Number(raw) : 1;
+    if (!Number.isFinite(scale)) scale = 1;
+    scale = Math.min(1, Math.max(0.5, scale));
+    if (scale < 0.999) {
+      frame.style.width = (scale * 100) + '%';
+      frame.style.height = (scale * 100) + '%';
+      frame.style.transform = `scale(${1 / scale})`;
+      frame.style.transformOrigin = '0 0';
+    } else {
+      frame.style.width = '100%';
+      frame.style.height = '100%';
+      frame.style.transform = '';
+      frame.style.transformOrigin = '';
+    }
+    return scale;
+  }
+  applyScale();
+
+  // ---- дата карты --------------------------------------------------------
+  const dateInput = document.getElementById('map-date');
+  const dateToday = document.getElementById('date-today');
+  const dateMinus3 = document.getElementById('date-minus3');
+
+  function syncDateUi() {
+    if (dateInput) dateInput.value = mapDate || todayStr();
+  }
+
+  function setMapDate(value) {
+    mapDate = DATE_RE.test(value) && value !== todayStr() ? value : '';
+    if (!mapDate) mapTime = '';
+    // Выбранная вручную дата считается по часам браузера, а не по epoch
+    // из Sun-вкладки.
+    mapEpoch = 0;
+    try {
+      if (mapDate) localStorage.setItem(DATE_KEY, mapDate);
+      else localStorage.removeItem(DATE_KEY);
+    } catch (_) {}
+    syncDateUi();
+    reloadAtView();
+  }
+
+  function reloadAtView() {
+    if (stopped) return;
+    // Дата меняет только солнце и тени — ракурс сохраняем.
+    frame.src = mapUrl(lastCity, frameHash());
+  }
+
+  if (dateInput) {
+    syncDateUi();
+    dateInput.addEventListener('change', () => setMapDate(dateInput.value));
+  }
+  if (dateToday) dateToday.addEventListener('click', () => setMapDate(''));
+  if (dateMinus3) {
+    dateMinus3.addEventListener('click', () => {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth() - 3,
+                         Math.min(now.getDate(), 28));
+      const p = n => String(n).padStart(2, '0');
+      setMapDate(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`);
+    });
+  }
+
+  async function dropCityMemory() {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(k => k.startsWith('streets-gl')).map(k => caches.delete(k)));
+      }
+    } catch (_) {}
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (k.startsWith('streets-gl-city-')) localStorage.removeItem(k);
+      }
+    } catch (_) {}
+  }
+
+  function unloadFrame() {
+    try { frame.src = 'about:blank'; } catch (_) {}
+    try { frame.removeAttribute('src'); } catch (_) {}
+  }
+
+  function frameHash() {
+    try { return frame.contentWindow.location.hash || ''; } catch (_) { return ''; }
+  }
+
+  async function showCity(c) {
+    await dropCityMemory();
+    if (stopped) return;
+    lastCity = {lat: Number(c.lat), lon: Number(c.lon), version: c.version};
+    // Полный разрыв со старым документом: WebGL-буферы, тайлы и геометрия
+    // освобождаются вместе с iframe, а не копятся при переезде по карте.
+    unloadFrame();
+    await new Promise(r => setTimeout(r, 30));
+    if (stopped) return;
+    frame.src = mapUrl(lastCity, '');
+  }
+
+  async function poll() {
+    if (stopped) return;
+    try {
+      const r = await fetch('/api/city', {cache: 'no-store'});
+      const c = await r.json();
+      if (stopped) return;
+      if (c.version !== version) {
+        version = c.version;
+        await showCity(c);
+      }
+    } catch (_) {
+      // без HUD: ошибка связи не показывается поверх карты
+    }
+    if (!stopped) setTimeout(poll, 700);
+  }
+
+  // ---- текущие настройки и FPS ------------------------------------------
+  function browserName() {
+    const ua = navigator.userAgent;
+    if (/Edg\//.test(ua)) return 'Edge';
+    if (/OPR\//.test(ua)) return 'Opera';
+    if (/Firefox\//.test(ua)) return 'Firefox';
+    if (/Chrome\//.test(ua)) return 'Chrome';
+    if (/Safari\//.test(ua)) return 'Safari';
+    return '';
+  }
+
+  function addRow(label, value, cls) {
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    if (cls) dd.className = cls;
+    dd.textContent = value == null ? '—' : String(value);
+    helpNow.append(dt, dd);
+    return dd;
+  }
+
+  function readMapFps() {
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return null;
+      for (const el of doc.querySelectorAll('div,span')) {
+        if (el.children.length) continue;
+        const m = (el.textContent || '').trim().match(/^(\d+)\s*FPS$/);
+        if (m) return Number(m[1]);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function measureFps(done) {
+    let win = null;
+    try { win = frame.contentWindow; } catch (_) {}
+    if (!win || !win.requestAnimationFrame ||
+        !String(win.location.href || '').includes('map.html')) {
+      done(null);
+      return;
+    }
+    let finished = false;
+    let count = 0;
+    let first = 0;
+    let last = 0;
+    const finish = v => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      done(v);
+    };
+    const guard = setTimeout(() => finish(null), 2500);
+    const tick = t => {
+      if (!first) first = t;
+      last = t;
+      count += 1;
+      if (t - first >= 900) {
+        finish(count > 1 ? Math.round((count - 1) * 1000 / (last - first)) : null);
+      } else {
+        try { win.requestAnimationFrame(tick); } catch (_) { finish(null); }
+      }
+    };
+    try { win.requestAnimationFrame(tick); } catch (_) { finish(null); }
+  }
+
+  function updateFpsUi() {
+    const text = fpsValue == null ? '—' : String(fpsValue);
+    if (fpsChip) {
+      fpsChip.textContent = text + ' FPS';
+      fpsChip.classList.toggle('low', fpsValue != null && fpsValue < 25);
+    }
+    if (fpsCell) {
+      fpsCell.textContent = fpsValue == null ? 'измеряю…' : text;
+      fpsCell.classList.toggle('fps-bad', fpsValue != null && fpsValue < 25);
+      fpsCell.classList.toggle('fps-good', fpsValue != null && fpsValue >= 25);
+    }
+  }
+
+  function monitorFps() {
+    if (stopped) return;
+    const v = readMapFps();
+    if (v != null) {
+      // 0 — карта неподвижна; не затираем последнее ненулевое значение
+      if (v > 0 || fpsValue == null) fpsValue = v;
+      updateFpsUi();
+    } else if (!measuringFps) {
+      // счётчик карты ещё не появился — измерим сами через requestAnimationFrame
+      measuringFps = true;
+      measureFps(m => {
+        measuringFps = false;
+        if (m != null) {
+          fpsValue = m;
+          updateFpsUi();
+        }
+      });
+    }
+    if (!stopped) setTimeout(monitorFps, 900);
+  }
+
+  function fillNow() {
+    helpNow.textContent = '';
+    fpsCell = null;
+    addRow('Браузер', browserName() || 'не определён');
+    addRow('WebGL', GPU.hardware ? 'аппаратный' : 'программный',
+           GPU.hardware ? 'tier-ok' : 'tier-soft');
+    addRow('Рендерер', GPU.renderer);
+    addRow('Экран', `${innerWidth}×${innerHeight} @${devicePixelRatio}x`);
+    fpsCell = addRow('FPS', fpsValue == null ? 'измеряю…' : String(fpsValue));
+    updateFpsUi();
+  }
+
+  function reportText() {
+    return [
+      'GRASINT 3D map report',
+      `Браузер: ${browserName() || 'не определён'}`,
+      `WebGL: ${GPU.hardware ? 'аппаратный' : 'программный'}`,
+      `Рендерер: ${GPU.renderer}`,
+      `Режим: ${quality}`,
+      `FPS: ${fpsValue == null ? 'нет данных' : fpsValue}`,
+      `Экран: ${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
+      `URL: ${location.href}`,
+      `UA: ${navigator.userAgent}`,
+    ].join('\n');
+  }
+
+  function openHelp() {
+    help.classList.add('open');
+    help.setAttribute('aria-hidden', 'false');
+    fillNow();
+    document.getElementById('help-close').focus();
+  }
+
+  function closeHelp() {
+    help.classList.remove('open');
+    help.setAttribute('aria-hidden', 'true');
+    document.getElementById('help-btn').focus();
+  }
+
+  document.getElementById('help-btn').addEventListener('click', openHelp);
+  document.getElementById('help-close').addEventListener('click', closeHelp);
+  help.addEventListener('click', e => { if (e.target === help) closeHelp(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && help.classList.contains('open')) closeHelp();
+  });
+
+  if (gpuBtn) {
+    gpuBtn.addEventListener('click', async () => {
+      const old = gpuBtn.textContent;
+      gpuBtn.disabled = true;
+      gpuBtn.textContent = 'Запускаю…';
+      let ok = false;
+      try {
+        const qs = new URLSearchParams({quality});
+        if (mapDate) {
+          qs.set('date', mapDate);
+          if (mapTime) qs.set('time', mapTime);
+          if (mapEpoch) qs.set('t', String(mapEpoch));
+        }
+        const r = await fetch('/open-best?' + qs.toString(), {cache: 'no-store'});
+        const d = await r.json();
+        ok = !!d.opened;
+        gpuBtn.textContent = ok
+          ? 'Открыто: ' + (d.browser || 'браузер') + ' — переключись на окно'
+          : 'Не удалось запустить';
+      } catch (_) {
+        gpuBtn.textContent = 'Не удалось запустить';
+      }
+      setTimeout(() => {
+        gpuBtn.disabled = false;
+        gpuBtn.textContent = old;
+      }, ok ? 4500 : 2500);
+    });
+  }
+
+  document.getElementById('help-copy').addEventListener('click', async () => {
+    const btn = document.getElementById('help-copy');
+    const text = reportText();
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Скопировано';
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); btn.textContent = 'Скопировано'; } catch (_) {}
+      ta.remove();
+    }
+    setTimeout(() => { btn.textContent = 'Скопировать отчёт'; }, 1800);
+  });
+
+  frame.addEventListener('load', () => {
+    const href = (() => {
+      try { return frame.contentWindow.location.href || ''; } catch (_) { return ''; }
+    })();
+    if (!href.includes('map.html')) return;
+    if (help.classList.contains('open')) fillNow();
+  });
+
+  // ---- одна активная вкладка карты -------------------------------------
+  const ACTIVE_KEY = 'grasint-map-active';
+  const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  let isLeader = false;
+
+  function activeTab() {
+    try { return JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null'); }
+    catch (_) { return null; }
+  }
+
+  function claimActive() {
+    try {
+      localStorage.setItem(ACTIVE_KEY, JSON.stringify({id: TAB_ID, ts: Date.now()}));
+    } catch (_) {}
+  }
+
+  function stopMap() {
+    stopped = true;
+    unloadFrame();
+  }
+
+  function showDupe(title, text) {
+    const box = document.getElementById('dupe');
+    if (!box) return;
+    document.getElementById('dupe-title').textContent = title;
+    document.getElementById('dupe-text').textContent = text;
+    box.classList.add('show');
+  }
+
+  function heartbeat() {
+    if (stopped) return;
+    const a = activeTab();
+    if (a && a.id !== TAB_ID) {
+      stopMap();
+      showDupe('Карта открыта в другой вкладке',
+               'Эта вкладка остановлена, чтобы не грузить видеокарту.');
+      return;
+    }
+    if (isLeader) claimActive();
+    setTimeout(heartbeat, 2000);
+  }
+
+  let take = false;
+  try {
+    take = sessionStorage.getItem('grasint-map-take') === '1';
+    if (take) sessionStorage.removeItem('grasint-map-take');
+  } catch (_) {}
+
+  const leader = activeTab();
+  const duplicate = !take && leader && leader.id !== TAB_ID &&
+    (Date.now() - Number(leader.ts || 0) < 6000);
+  if (duplicate) {
+    stopped = true;
+    unloadFrame();
+    showDupe('Карта уже открыта в другой вкладке',
+             'Чтобы не грузить видеокарту, эта вкладка остановлена.');
+  } else {
+    isLeader = true;
+    claimActive();
+    heartbeat();
+    poll();
+    monitorFps();
+  }
+
+  document.getElementById('dupe-take').addEventListener('click', () => {
+    try { sessionStorage.setItem('grasint-map-take', '1'); } catch (_) {}
+    location.reload();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    if (!isLeader) return;
+    const a = activeTab();
+    if (a && a.id === TAB_ID) {
+      try { localStorage.removeItem(ACTIVE_KEY); } catch (_) {}
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

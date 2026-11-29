@@ -59,3 +59,7 @@ in the repository.
 
 If you publish a modified version, re-check the licenses: some models and
 services may change their terms.
+
+## 3D map
+
+- **Streets GL** — MIT, © 2020–2023 StrandedKitty; assets in `assets/streets-gl/`.

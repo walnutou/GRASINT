@@ -44,3 +44,6 @@ tools/.i18n_cache.json
 # build artifacts
 *.spec
 release/GRASINT.exe
+
+# 3D assets are kept once in linux/assets and copied before the build
+assets/streets-gl/
