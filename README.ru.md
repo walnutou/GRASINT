@@ -1,6 +1,12 @@
 # GRASINT
 
-<p align="left"><img src="linux/docs/emblem.png" alt="GRASINT" width="380"></p>
+<p align="center">
+  <a href="https://github.com/walnutou/GRASINT/releases/download/v1.0.4/GRASINT-promo.mp4">
+    <img src="linux/docs/promo-preview.gif" alt="GRASINT — промо, 28 секунд" width="800">
+  </a>
+</p>
+
+<p align="center">▶ <a href="https://github.com/walnutou/GRASINT/releases/download/v1.0.4/GRASINT-promo.mp4">Смотреть промо — 28 секунд</a></p>
 
 **Русская версия** · [English](README.md)
 
