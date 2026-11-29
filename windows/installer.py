@@ -46,6 +46,7 @@ SKIP = {".git", ".venv", ".opencode", "__pycache__", "cache", "history", "logs",
         "reports", "dist", "build", ".ruff_cache", "backups", "runs"}
 MIN_PY = (3, 10)
 MAX_PY = (3, 15)
+CFLAGS = {"creationflags": 0x08000000} if os.name == "nt" else {}
 
 
 try:
@@ -69,7 +70,7 @@ def log(msg=""):
 def _probe(cmd):
     try:
         r = subprocess.run(cmd + ["-c", "import sys, tkinter; print('%d.%d' % sys.version_info[:2])"],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=30, **CFLAGS)
         if r.returncode != 0:
             return None
         ver = tuple(int(x) for x in r.stdout.strip().split("."))
@@ -177,7 +178,8 @@ def _verify_sig(assets, name, zip_path):
 # unpack / patch
 # --------------------------------------------------------------------------- #
 SKIP_FILES = {".grasint-version", "install.exe", "installer.py",
-              "install_windows.py", "SHA256SUMS", "sha256sums.txt"}
+              "install_windows.py", "installer_gui.py", "build_installer.ps1",
+              "build_grasint.ps1", "SHA256SUMS", "sha256sums.txt"}
 
 
 def copy_tree(root: Path, dest: Path):
@@ -345,12 +347,23 @@ def patch_tree(dest: Path):
 # --------------------------------------------------------------------------- #
 # install steps
 # --------------------------------------------------------------------------- #
-def ensure_deps(dest: Path, python_cmd):
-    log("\nСтавлю зависимости (venv + PyTorch CPU + библиотеки)…")
-    rc = subprocess.run(python_cmd + ["install.py"], cwd=str(dest)).returncode
+def _stream(cmd, cwd, log):
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    proc = subprocess.Popen([str(c) for c in cmd], cwd=str(cwd), env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, encoding="utf-8", errors="replace", bufsize=1,
+                            **CFLAGS)
+    for line in proc.stdout:
+        log(line.rstrip())
+    return proc.wait()
+
+
+def ensure_deps(dest: Path, python_cmd, log=log):
+    log("Ставлю зависимости (venv + PyTorch CPU + библиотеки)…")
+    rc = _stream(python_cmd + ["install.py"], dest, log)
     venv_py = dest / ".venv" / "Scripts" / "python.exe"
     if rc != 0 or not venv_py.is_file():
-        raise SystemExit("Зависимости не установились — смотрите вывод install.py выше.")
+        raise RuntimeError("Зависимости не установились — смотрите лог выше.")
     return venv_py
 
 
@@ -363,7 +376,7 @@ def make_ico(dest: Path, venv_py: Path):
             "im.save(r'%s', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
             % (png, ico))
     try:
-        subprocess.run([str(venv_py), "-c", code], check=True, cwd=str(dest))
+        subprocess.run([str(venv_py), "-c", code], check=True, cwd=str(dest), **CFLAGS)
         return ico
     except Exception:
         return None
@@ -378,7 +391,10 @@ def make_launcher(dest: Path, venv_py: Path):
     return launcher
 
 
-def make_shortcuts(launcher: Path, dest: Path, icon):
+def make_shortcuts(dest: Path, venv_py: Path, icon):
+    """Ярлыки запускают pythonw.exe app.py напрямую — без окна консоли."""
+    pyw = Path(venv_py).with_name("pythonw.exe")
+    app = dest / "app.py"
     lnks = [
         Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
         / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "GRASINT.lnk",
@@ -388,12 +404,13 @@ def make_shortcuts(launcher: Path, dest: Path, icon):
     for lnk in lnks:
         lnk.parent.mkdir(parents=True, exist_ok=True)
         ps.append(f"$s=$w.CreateShortcut('{lnk}')")
-        ps.append(f"$s.TargetPath='{launcher}'")
+        ps.append(f"$s.TargetPath='{pyw}'")
+        ps.append(f"$s.Arguments='\"{app}\"'")
         ps.append(f"$s.WorkingDirectory='{dest}'")
         if icon and Path(icon).is_file():
             ps.append(f"$s.IconLocation='{icon}'")
         ps.append("$s.Save()")
-    subprocess.run(["powershell", "-NoProfile", "-Command", ";".join(ps)], check=False)
+    subprocess.run(["powershell", "-NoProfile", "-Command", ";".join(ps)], check=False, **CFLAGS)
     return lnks
 
 
@@ -401,7 +418,7 @@ def _desktop() -> Path:
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "[Environment]::GetFolderPath('Desktop')"],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=30, **CFLAGS)
         if r.stdout.strip():
             return Path(r.stdout.strip())
     except Exception:
@@ -409,15 +426,58 @@ def _desktop() -> Path:
     return Path.home() / "Desktop"
 
 
-def install_models(dest: Path, venv_py: Path):
-    log("\nСкачиваю веса моделей (~7 ГБ, это надолго)…")
+def install_models(dest: Path, venv_py: Path, log=log):
+    log("Скачиваю веса моделей (~7 ГБ, это надолго)…")
     code = ("import sys; sys.path.insert(0, r'%s'); "
             "from core.models_install import download_all; "
             "r=download_all(); print(r); "
             "from core.geoclip import GeoCLIPLocator; "
             "GeoCLIPLocator(None, device='cpu').load(); print('GeoCLIP готов'); "
             "sys.exit(0 if not r['failed'] else 1)" % dest)
-    subprocess.run([str(venv_py), "-u", "-c", code], cwd=str(dest))
+    _stream([str(venv_py), "-u", "-c", code], dest, log)
+
+
+def install_source(src: Path, dest: Path, *, models=True, shortcuts=True,
+                   progress=lambda p, m: None, log=log):
+    """Установка из локальной папки с исходниками (встроенной в install.exe)."""
+    src = src.resolve()
+    dest = dest.expanduser().resolve()
+    progress(4, "Копирую приложение")
+    if src != dest:
+        copy_tree(src, dest)
+    patch_tree(dest)
+    try:
+        ver = re.search(r'__version__\s*=\s*"([^"]+)"',
+                        (dest / "core" / "version.py").read_text(encoding="utf-8")).group(1)
+    except Exception:
+        ver = "0.0.0"
+    (dest / ".grasint-version").write_text(ver + "\n", encoding="utf-8")
+
+    progress(8, "Ищу Python 3.10–3.14 с tkinter")
+    python_cmd = find_python()
+    if not python_cmd:
+        raise RuntimeError("Не найден Python 3.10–3.14 с tkinter. Установите Python с python.org "
+                           "и отметьте «tcl/tk».")
+    log("Системный Python: " + " ".join(python_cmd))
+
+    progress(12, "Создаю .venv и ставлю PyTorch и библиотеки")
+    venv_py = ensure_deps(dest, python_cmd, log)
+
+    progress(78, "Создаю ярлыки")
+    icon = make_ico(dest, venv_py)
+    launcher = make_launcher(dest, venv_py)
+    if shortcuts:
+        for lnk in make_shortcuts(dest, venv_py, icon):
+            log("Ярлык: " + str(lnk))
+    else:
+        log("Ярлыки не создавались.")
+
+    if models:
+        progress(88, "Скачиваю веса моделей (~7 ГБ)")
+        install_models(dest, venv_py, log)
+
+    progress(100, "Готово")
+    return venv_py, launcher
 
 
 def install(dest: Path, repo: str, api: str, models: bool,
@@ -456,7 +516,7 @@ def install(dest: Path, repo: str, api: str, models: bool,
     if shortcuts:
         icon = make_ico(dest, venv_py)
         launcher = make_launcher(dest, venv_py)
-        lnks = make_shortcuts(launcher, dest, icon)
+        lnks = make_shortcuts(dest, venv_py, icon)
         for lnk in lnks:
             log(f"Ярлык: {lnk}")
     else:
