@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grasint"
+description = "GRASINT — определение места съёмки по фото: EXIF, GeoCLIP, OSM, SunCalc"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "AGPL-3.0-or-later"}
+keywords = ["photo geolocation", "image geolocation", "osint", "exif",
+            "openstreetmap", "suncalc", "desktop app"]
+dynamic = ["version", "dependencies"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: GNU Affero General Public License v3",
+    "Environment :: X11 Applications",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.optional-dependencies]
+ocr = ["easyocr"]
+heic = ["pillow-heif"]
+dev = ["ruff>=0.6", "coverage>=7.5"]
+
+[tool.setuptools]
+packages = ["core", "ui"]
+py-modules = ["app", "run", "install"]
+
+[tool.setuptools.dynamic]
+version = {attr = "core.version.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+exclude = [".venv", "models", "cache", "history", "logs", "reports"]
+
+[tool.ruff.lint]
+select = ["F", "E9", "B"]
+ignore = ["B905"]
