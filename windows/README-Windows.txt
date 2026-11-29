@@ -14,6 +14,18 @@
 Пропустить веса моделей: install.exe --no-models.
 Другой диск: install.exe --dir D:\GRASINT
 
+ЕСЛИ ОКНО НЕ ПОЯВЛЯЕТСЯ
+Такое бывает, если установка шла старым installer.py (он скачивает linux-архив
+без Windows-патчей): customtkinter 6.x оставляет окно скрытым. Исправление:
+
+  install.exe --dir "C:\Users\<вы>\GRASINT"     (патчит папку на месте)
+  или
+  python fix_startup.py "C:\Users\<вы>\GRASINT"
+
+Скрипт fix_startup.py лежит рядом с этим файлом. После него запускайте
+launcher.bat или python run.py. Ещё проще — запустить GRASINT.exe из релиза:
+там всё уже собрано и патчи не нужны.
+
 ЧТО ОТЛИЧАЕТСЯ ОТ LINUX-СБОРКИ
 * app.py: окно показывается на Windows и с customtkinter 6.x
   (CTk 6 оставляет окно скрытым, если withdraw() вызван до первого показа).
