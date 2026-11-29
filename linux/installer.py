@@ -871,6 +871,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <div class="opt"><div><b data-i18n="o1t"></b><small data-i18n="o1s"></small></div><span class="req" data-i18n="req"></span></div>
 <div class="opt"><div><b data-i18n="o2t"></b><small data-i18n="o2s"></small></div><span class="req" data-i18n="req"></span></div>
 <div class="opt"><div><b data-i18n="o3t"></b><small data-i18n="o3s"></small></div><div class="sw on" id="threed" onclick="this.classList.toggle('on')"></div></div>
+<div class="opt"><div><b data-i18n="o4t"></b><small data-i18n="o4s"></small></div><div class="sw on" id="shortcut" onclick="this.classList.toggle('on')"></div></div>
 </div></section>
 <section class="panel" id="p2"><span class="num">03</span>
 <div class="peek"><span class="peek-s" data-i18n="step" data-num="03"></span><div><div class="peek-t" data-i18n="keys"></div><div class="peek-d" data-i18n="keys_d"></div></div></div>
@@ -906,6 +907,7 @@ folder:"Папка",folder_d:"Куда ставить, ставить ли ок�
 h1:"Куда установить",o1t:"Окружение и зависимости",o1s:"venv, PyTorch CPU, библиотеки — один раз",
 o2t:"Веса моделей",o2s:"9 компонентов, ~7 ГБ, только отсутствующие",
 o3t:"3D-карта Streets GL",o3s:"солнце и тени в 3D, ~100 МБ",
+o4t:"Ярлык в меню",o4s:"добавить GRASINT в меню приложений",
 keys:"Ключи",keys_d:"Сервисы карт, погоды и растений — по желанию.",k2:"Шаг 03 · Ключи",
 h2:"Ключи API",l2:"Необязательно. Пустое поле — ключ не сохраняется.",
 install:"Установка",install_d:"Скачивание, проверка и запуск приложения.",k3:"Шаг 04 · Установка",
@@ -924,6 +926,7 @@ folder:"Folder",folder_d:"Where to install, plus environment and weights.",k1:"S
 h1:"Install location",o1t:"Environment and dependencies",o1s:"venv, PyTorch CPU, libraries — one time",
 o2t:"Model weights",o2s:"9 components, ~7 GB, missing ones only",
 o3t:"Streets GL 3D map",o3s:"sun and shadows in 3D, ~100 MB",
+o4t:"Menu shortcut",o4s:"add GRASINT to the applications menu",
 keys:"Keys",keys_d:"Maps, weather and plant services — optional.",k2:"Step 03 · Keys",
 h2:"API keys",l2:"Optional. An empty field is not saved.",
 install:"Install",install_d:"Download, verification and launch.",k3:"Step 04 · Install",
@@ -983,7 +986,7 @@ async function pickDir(){const r=await fetch('/api/pickdir',{method:'POST',
 headers:{'Content-Type':'application/json'},body:JSON.stringify({dir:dirEl.value,lang:lang})});
 const j=await r.json();if(j.path){dirEl.value=j.path;localStorage.setItem('grasint_dir',j.path)}}
 async function start(){started=true;running=true;done=false;layout();
-const body={dir:dirEl.value,deps:true,models:true,threed:document.getElementById('threed').classList.contains('on'),lang:lang,keys:{}};
+const body={dir:dirEl.value,deps:true,models:true,threed:document.getElementById('threed').classList.contains('on'),shortcut:document.getElementById('shortcut').classList.contains('on'),lang:lang,keys:{}};
 KEYS.forEach(([id])=>{const v=document.getElementById(id).value.trim();if(v)body.keys[id]=v});
 localStorage.setItem('grasint_dir',body.dir);
 await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -1179,6 +1182,7 @@ def run_web():
                 lang = lang if lang in ("ru", "en") else "ru"
                 deps = models = True  # mandatory steps in the web wizard
                 threed = bool(body.get("threed", True))
+                shortcut = bool(body.get("shortcut", True))
                 if st.running:
                     return self._json({"ok": False, "error": "уже идёт"})
                 st.running = True; st.done = False; st.log.clear(); st.progress = 2.0
@@ -1191,7 +1195,7 @@ def run_web():
                             st.progress = min(95.0, st.progress + 2.5)
                         _, launcher = install(Path(dest), repo=DEFAULT_REPO,
                                               skip_deps=not deps, models=models, threed=threed,
-                                              shortcut=True, log=log)
+                                              shortcut=shortcut, log=log)
                         save_keys({"lang": lang})
                         if keys:
                             save_keys(keys); log("Ключи API сохранены.")
