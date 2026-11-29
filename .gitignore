@@ -40,3 +40,7 @@ config.json
 
 # кэш генератора переводов
 tools/.i18n_cache.json
+
+# build artifacts
+*.spec
+release/GRASINT.exe

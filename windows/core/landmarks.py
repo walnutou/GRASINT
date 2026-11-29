@@ -24,12 +24,12 @@ import numpy as np
 import requests
 
 from . import logbus, mapillary, overpass, safety, thermal
-from .paths import BASE_DIR, CACHE_DIR
+from .paths import BASE_DIR, CACHE_DIR, HEADS_ASSETS
 
 log = logbus.get("landmarks")
 LM_DIR = BASE_DIR / "landmarks"
 AUTO_DIR = LM_DIR / "auto"
-SEED = BASE_DIR / "assets" / "landmarks_ru.json"
+SEED = HEADS_ASSETS / "landmarks_ru.json"
 EMB_DIR = CACHE_DIR / "landmarks"
 EMB_DIR.mkdir(exist_ok=True)
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}

@@ -14,10 +14,10 @@ import json
 from pathlib import Path
 
 from . import logbus
-from .paths import BASE_DIR
+from .paths import HEADS_ASSETS
 
 log = logbus.get("plants")
-SEED = BASE_DIR / "assets" / "plants_ru.json"
+SEED = HEADS_ASSETS / "plants_ru.json"
 
 _cache = {"data": None}
 KIND_RU = {"conifer": "Хвойные", "broadleaf": "Лиственные", "shrub": "Кустарники и кусты", "grass": "Травы и злаки"}
