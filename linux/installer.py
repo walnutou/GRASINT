@@ -842,7 +842,9 @@ border-radius:14px;padding:12px;font:12px ui-monospace,monospace;color:var(--mut
 white-space:pre-wrap}
 .foot{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;
 padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var(--bg) 35%)}
-.bar{height:3px;background:var(--line);border-radius:9px;overflow:hidden}
+.progressrow{display:flex;align-items:center;gap:14px}
+.bar{height:3px;background:var(--line);border-radius:9px;overflow:hidden;flex:1}
+.pct{font:600 18px ui-monospace,monospace;color:var(--accent);min-width:64px;text-align:right}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .5s var(--ease)}
 [hidden]{display:none!important}
 @media (max-width:1280px){
@@ -883,7 +885,7 @@ padding:14px 32px 22px;background:linear-gradient(180deg,rgba(243,242,236,0),var
 <div class="peek"><span class="peek-s" data-i18n="step" data-num="04"></span><div><div class="peek-t" data-i18n="install"></div><div class="peek-d" data-i18n="install_d"></div></div></div>
 <p class="kicker" data-i18n="k3"></p><h1 id="instTitle" data-i18n="inst_title"></h1>
 <p class="lead" id="instLead" data-i18n="inst_lead"></p>
-<div class="bar"><i id="bar"></i></div>
+<div class="progressrow"><div class="bar"><i id="bar"></i></div><div class="pct" id="pct">0%</div></div>
 <div class="log" id="log" data-i18n="log_ready"></div>
 </section>
 </div></div>
@@ -993,13 +995,16 @@ await fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/jso
 poll=setInterval(refresh,600)}
 async function refresh(){const j=await (await fetch('/api/state')).json();
 document.getElementById('log').textContent=j.log.join('\n')||t('log_ready');
-document.getElementById('bar').style.width=(j.progress||0)+'%';
+const pct=Math.round(j.progress||0);
+document.getElementById('bar').style.width=pct+'%';
+document.getElementById('pct').textContent=pct+'%';
 if(j.running){document.getElementById('instTitle').textContent=t('installing');
 document.getElementById('instLead').textContent=t('dont_close')}
 if(j.done&&!done){done=true;running=false;started=true;clearInterval(poll);
 document.getElementById('instTitle').textContent=t('done_title');
 document.getElementById('instLead').textContent=t('done_lead');
-document.getElementById('bar').style.width='100%'}layout()}
+document.getElementById('bar').style.width='100%';
+document.getElementById('pct').textContent='100%'}layout()}
 async function openApp(){await fetch('/api/open',{method:'POST'});window.close()}
 fetch('/api/init').then(r=>r.json()).then(j=>{if(!dirEl.value)dirEl.value=j.dir;
 if(!localStorage.getItem('grasint_lang')&&j.lang)lang=j.lang;applyLang()});
@@ -1088,6 +1093,38 @@ def pick_directory(initial: Path, lang: str = "ru") -> str:
         return r.stdout.strip()
     except Exception:  # noqa: BLE001
         return ""
+
+
+def _progress_from(msg, current: float) -> float:
+    """Stage-based percentage: release, copy, 3D, deps, weights, finish."""
+    text = str(msg)
+    def bump(value):
+        return max(float(current), float(value))
+    if "Скачиваю GRASINT" in text or "Скачиваю последний релиз" in text:
+        return bump(5)
+    if "Скачиваю" in text and "zip" in text:
+        return bump(9)
+    if "Копирую" in text:
+        return bump(12)
+    if "Скачиваю 3D" in text:
+        return bump(15)
+    if "3D-карта готова" in text:
+        return bump(24)
+    if "Создаю окружение" in text:
+        return bump(30)
+    if "Проверяю веса" in text:
+        return bump(55)
+    if "Все модели уже скачаны" in text:
+        return bump(85)
+    if text.startswith("["):
+        try:
+            done, total = text[1:text.index("]")].split("/")
+            return bump(55 + 30 * int(done) / max(1, int(total)))
+        except (ValueError, IndexError):
+            pass
+    if "Готово" in text:
+        return bump(98)
+    return min(95.0, float(current) + 0.7)
 
 
 class _WebState:
@@ -1192,7 +1229,7 @@ def run_web():
                     try:
                         def log(m):
                             st.log.append(str(m))
-                            st.progress = min(95.0, st.progress + 2.5)
+                            st.progress = min(99.0, _progress_from(m, st.progress))
                         _, launcher = install(Path(dest), repo=DEFAULT_REPO,
                                               skip_deps=not deps, models=models, threed=threed,
                                               shortcut=shortcut, log=log)
