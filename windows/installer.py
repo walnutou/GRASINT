@@ -397,6 +397,81 @@ def make_launcher(dest: Path, venv_py: Path):
     return launcher
 
 
+def make_exe_shortcuts(dest: Path):
+    """Ярлыки прямо на готовый GRASINT.exe (портативная установка)."""
+    exe = dest / "GRASINT.exe"
+    lnks = [
+        Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+        / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "GRASINT.lnk",
+        _desktop() / "GRASINT.lnk",
+    ]
+    ps = ["$w=New-Object -ComObject WScript.Shell"]
+    for lnk in lnks:
+        lnk.parent.mkdir(parents=True, exist_ok=True)
+        ps.append(f"$s=$w.CreateShortcut('{lnk}')")
+        ps.append(f"$s.TargetPath='{exe}'")
+        ps.append(f"$s.WorkingDirectory='{dest}'")
+        ps.append(f"$s.IconLocation='{exe},0'")
+        ps.append("$s.Description='GRASINT - определение места съёмки'")
+        ps.append("$s.Save()")
+    subprocess.run(["powershell", "-NoProfile", "-Command", ";".join(ps)],
+                   check=False, **CFLAGS)
+    return lnks
+
+
+PORTABLE_README = """GRASINT — Windows
+
+УСТАНОВКА
+Программа уже установлена. Запуск: GRASINT.exe с рабочего стола или из «Пуска».
+Папка портативная: её можно скопировать целиком на другой диск или флешку.
+
+ВЕСА МОДЕЛЕЙ (~7 ГБ)
+Скачиваются в самой программе: Настройки → Download for work
+(или автоматически при первом анализе).
+
+3D-КАРТА
+Уже внутри GRASINT.exe; интернет нужен только для подгрузки домов.
+
+ОБНОВЛЕНИЕ
+Скачайте новый установщик и поставьте поверх: настройки и ключи
+в %APPDATA%\\GRASINT не затрагиваются.
+
+УДАЛЕНИЕ
+Удалите папку с программой и ярлыки. Настройки — %APPDATA%\\GRASINT.
+"""
+
+
+def install_portable(dest: Path, payload: Path, *, models=True, shortcuts=True,
+                     three_d=True, progress=lambda p, m: None, log=log):
+    """Установка готового GRASINT.exe из встроенного payload (без venv и Python)."""
+    dest = Path(dest).expanduser().resolve()
+    dest.mkdir(parents=True, exist_ok=True)
+    total = max(1, payload.stat().st_size)
+    tmp = dest / "GRASINT.exe.part"
+    done = 0
+    log("Копирую готовую программу со всеми библиотеками и 3D-картой…")
+    with payload.open("rb") as fin, tmp.open("wb") as fout:
+        while True:
+            chunk = fin.read(1024 * 1024)
+            if not chunk:
+                break
+            fout.write(chunk)
+            done += len(chunk)
+            progress(5 + int(82 * done / total), "Копирую GRASINT.exe")
+    tmp.replace(dest / "GRASINT.exe")
+    log("Скопировано: " + str(dest / "GRASINT.exe"))
+    (dest / "README-Windows.txt").write_text(PORTABLE_README, encoding="utf-8")
+    if shortcuts:
+        progress(90, "Создаю ярлыки")
+        for lnk in make_exe_shortcuts(dest):
+            log("Ярлык: " + str(lnk))
+    log("3D-карта уже внутри программы.")
+    if models:
+        log("Веса моделей скачаются в самой программе: Настройки → Download for work.")
+    progress(97, "Готово")
+    return dest / "GRASINT.exe"
+
+
 def make_shortcuts(dest: Path, venv_py: Path, icon):
     """Ярлыки запускают pythonw.exe app.py напрямую — без окна консоли."""
     pyw = Path(venv_py).with_name("pythonw.exe")

@@ -39,6 +39,41 @@ CREATE_NO_WINDOW = 0x08000000
 DEFAULT_DIR = str(Path.home() / "GRASINT")
 
 
+def _payload() -> Path | None:
+    """Готовый GRASINT.exe внутри установщика (режим без Python и venv)."""
+    p = HERE / "payload" / "GRASINT.exe"
+    return p if p.is_file() else None
+
+
+# В режиме готового exe страница говорит правду: venv/PyTorch не ставятся.
+if _payload() is not None:
+    for _old, _new in (
+        ('b1:"• Создастся окружение, поставятся библиотеки и ярлык в меню."',
+         'b1:"• Программа уже собрана: Python и библиотеки внутри."'),
+        ('b1:"• A virtual environment, libraries and a menu shortcut are created."',
+         'b1:"• The app is already built: Python and libraries are inside."'),
+        ('o1t:"Окружение и зависимости"', 'o1t:"Готовая программа"'),
+        ('o1s:"venv, PyTorch CPU, библиотеки — один раз"',
+         'o1s:"Python и библиотеки уже внутри"'),
+        ('o1t:"Environment and dependencies"', 'o1t:"Ready application"'),
+        ('o1s:"venv, PyTorch CPU, libraries — one time"',
+         'o1s:"Python and libraries are inside"'),
+        ('o4t:"3D-карта (~100 МБ)"', 'o4t:"3D-карта"'),
+        ('o4s:"Streets GL: солнце и тени"', 'o4s:"Уже внутри программы"'),
+        ('o4t:"3D map (~100 MB)"', 'o4t:"3D map"'),
+        ('o4s:"Streets GL: sun and shadows"', 'o4s:"Already inside the app"'),
+        ('o2s:"9 компонентов, ~7 ГБ, только отсутствующие"',
+         'o2s:"Скачиваются в программе, ~7 ГБ"'),
+        ('o2s:"9 components, ~7 GB, missing ones only"',
+         'o2s:"Downloaded inside the app, ~7 GB"'),
+        ('folder_d:"Куда ставить, ставить ли окружение и веса."',
+         'folder_d:"Куда поставить программу."'),
+        ('folder_d:"Where to install, plus environment and weights."',
+         'folder_d:"Where to install the app."'),
+    ):
+        HTML = HTML.replace(_old, _new)
+
+
 def _saved_dir() -> Path:
     f = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "GRASINT" / "installer_dir"
     try:
@@ -147,6 +182,16 @@ def pick_directory(initial: str) -> str:
 def run_install(dest: Path, shortcuts: bool, models: bool, three_d: bool):
     ST.dest = dest
     try:
+        payload = _payload()
+        if payload is not None:
+            exe = core.install_portable(
+                dest, payload, models=models, shortcuts=shortcuts,
+                three_d=three_d, progress=ST.step, log=ST.add)
+            with ST.lock:
+                ST.launcher = exe
+                ST.pythonw = exe
+                ST.done = True
+            return
         venv_py, launcher = core.install_source(
             SRC, dest, models=models, shortcuts=shortcuts, three_d=three_d,
             progress=ST.step, log=ST.add)
@@ -223,6 +268,12 @@ class Handler(BaseHTTPRequestHandler):
                 daemon=True).start()
             self._json({"ok": True})
         elif self.path == "/api/open":
+            exe = ST.pythonw
+            if exe and Path(exe).suffix.lower() == ".exe" and Path(exe).is_file():
+                subprocess.Popen([str(exe)], cwd=str(ST.dest),
+                                 creationflags=CREATE_NO_WINDOW)
+                self._json({"ok": True})
+                return
             pyw = ST.pythonw
             app = ST.dest / "app.py"
             if pyw and Path(pyw).is_file() and app.is_file():
@@ -238,7 +289,9 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     exe_name = Path(sys.executable).name.lower()
     # install.exe всегда показывает установщик; --install делает то же для любого имени.
-    if not exe_name.startswith("install") and "--install" not in sys.argv:
+    # Установщик с встроенным payload (GRASINT-Setup.exe) тоже всегда показывает страницу.
+    if (_payload() is None and not exe_name.startswith("install")
+            and "--install" not in sys.argv):
         dest = _saved_dir()
         if _installed(dest):
             pyw = dest / ".venv" / "Scripts" / "pythonw.exe"
