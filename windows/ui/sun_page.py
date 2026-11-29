@@ -964,21 +964,22 @@ class SunPage(T.Page):
     def _open_streets(self):
         from . import sun3d_server
         st = self.app.sess or {}
-        pt = st.get("point")
-        if not pt:
-            self.err.configure(text="Сначала выберите точку или загрузите фото с GPS.")
-            self.app.toast("3D открывается на выбранной точке — сейчас её нет", 5000)
-            return
+        pt = st.get("point") or {}
+        lat, lon = pt.get("lat"), pt.get("lon")
+        label = str(pt.get("label") or "")
+        if lat is None or lon is None:
+            self.app.toast("Точка не выбрана — открываю 3D-карту, выберите место в ней", 5000)
+            lat = lon = None
+            label = ""
         self.err.configure(text="")
-        day = self.v["date"].get().strip()
-        clock = self.v["time"].get().strip()
+        day = self.v["date"].get().strip() or date.today().isoformat()
+        clock = self.v["time"].get().strip() or datetime.now().strftime("%H:%M")
         try:
             when = self._when()
             epoch = int(when.timestamp() * 1000)
         except Exception:
             epoch = 0
-        ok = sun3d_server.open_streets(pt.get("lat"), pt.get("lon"),
-                                       str(pt.get("label") or ""),
+        ok = sun3d_server.open_streets(lat, lon, label,
                                        date=day, time=clock, epoch=epoch)
         if not ok:
             self.app.toast("Не удалось открыть Streets GL", 5000)
