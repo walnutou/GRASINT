@@ -31,7 +31,7 @@ README.ru.md  Русская версия
 
 Ready-to-use builds are attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest).
 
-### Windows 10/11 (x64)
+### Windows 11 (x64)
 
 **`GRASINT-Setup.exe`** (~500 MiB) — the only file you need. Inside is the ready application with Python, every library and the 3D map.
 
@@ -41,7 +41,7 @@ Ready-to-use builds are attached to the [latest release](https://github.com/waln
 
 Model weights (~7 GB) are downloaded inside the app: **Settings -> Download for work**. The 3D map is already inside.
 
-Requirements: Windows 10/11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models.
+Requirements: Windows 11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models.
 
 Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall** (the entry is removed together with the folder and shortcuts).
 
