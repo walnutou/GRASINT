@@ -1,12 +1,12 @@
 # GRASINT
 
 <p align="center">
-  <a href="https://github.com/walnutou/GRASINT/releases/download/v1.0.4/GRASINT-promo.mp4">
-    <img src="linux/docs/promo-preview.gif" alt="GRASINT — 28-second promo" width="800">
+  <a href="https://github.com/walnutou/GRASINT/releases/download/v1.0.4/GRASINT-promo-en.mp4">
+    <img src="linux/docs/promo-preview-en.gif" alt="GRASINT — 28-second promo" width="800">
   </a>
 </p>
 
-<p align="center">▶ <a href="https://github.com/walnutou/GRASINT/releases/download/v1.0.4/GRASINT-promo.mp4">Watch the 28-second promo</a></p>
+<p align="center">▶ <a href="https://github.com/walnutou/GRASINT/releases/download/v1.0.4/GRASINT-promo-en.mp4">Watch the 28-second promo</a></p>
 
 [Русская версия](README.ru.md) · **English**
 
