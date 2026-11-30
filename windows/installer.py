@@ -445,11 +445,20 @@ UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\GRASINT"
 
 UNINSTALL_PS1 = r"""$ErrorActionPreference = 'SilentlyContinue'
 $dest = Split-Path -Parent $MyInvocation.MyCommand.Path
+Get-Process GRASINT -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 1
 Remove-Item (Join-Path $env:USERPROFILE 'Desktop\GRASINT.lnk') -Force
 Remove-Item (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\GRASINT.lnk') -Force
 Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\GRASINT' -Recurse -Force
-$script = "Start-Sleep -Seconds 2; Remove-Item -LiteralPath '$dest' -Recurse -Force"
-Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',$script
+for ($i = 0; $i -lt 10; $i++) {
+    if (-not (Test-Path -LiteralPath $dest)) { break }
+    Remove-Item -LiteralPath $dest -Recurse -Force
+    Start-Sleep -Seconds 1
+}
+if (Test-Path -LiteralPath $dest) {
+    $script = "Start-Sleep -Seconds 2; Remove-Item -LiteralPath '$dest' -Recurse -Force"
+    Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile','-Command',$script
+}
 """
 
 
@@ -534,13 +543,54 @@ def install_portable(dest: Path, payload: Path, *, models=True, shortcuts=True,
     log("Скопировано: " + str(dest / "GRASINT.exe"))
     (dest / "README-Windows.txt").write_text(PORTABLE_README, encoding="utf-8")
     register_uninstall(dest)
+    if models:
+        progress(60, "Скачиваю веса моделей (~7 ГБ)…")
+        log("Скачиваю веса моделей (~7 ГБ, это надолго)…")
+        log_path = dest / "models.log"
+        try:
+            if log_path.exists():
+                log_path.unlink()
+        except OSError:
+            pass
+        try:
+            proc = subprocess.Popen(
+                [str(dest / "GRASINT.exe"), "--download-models", "--log", str(log_path)],
+                cwd=str(dest),
+                env={**os.environ, "HF_HUB_DISABLE_XET": "1"},
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            while proc.poll() is None:
+                time.sleep(2)
+                try:
+                    text = log_path.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                lines = [ln for ln in text.splitlines() if ln.strip()]
+                if not lines:
+                    continue
+                last = lines[-1]
+                found = re.search(r"\[(\d+)/(\d+)\]", last)
+                if found:
+                    total = max(1, int(found.group(2)))
+                    progress(60 + int(32 * int(found.group(1)) / total), last[:140])
+                else:
+                    progress(60, last[:140])
+            proc.wait()
+            try:
+                finished = "DONE" in log_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                finished = False
+            log("Веса моделей скачаны." if finished
+                else "Модели: часть не скачалась, подробности в models.log")
+        except Exception as exc:  # noqa: BLE001
+            log("Модели не скачались: " + str(exc)[:160])
+    else:
+        log("Веса моделей не скачивались — их можно загрузить в программе: "
+            "Настройки → Download for work.")
     if shortcuts:
-        progress(90, "Создаю ярлыки")
+        progress(94, "Создаю ярлыки")
         for lnk in make_exe_shortcuts(dest):
             log("Ярлык: " + str(lnk))
     log("3D-карта уже внутри программы.")
-    if models:
-        log("Веса моделей скачаются в самой программе: Настройки → Download for work.")
     progress(97, "Готово")
     return dest / "GRASINT.exe"
 

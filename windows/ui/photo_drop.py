@@ -69,6 +69,10 @@ class PhotoDrop(ctk.CTkFrame):
         self.src = T.muted(row, "", 11)
         self.src.pack(side="left")
         self.reset_btn = T.button(row, "Как на Analysis", self.reset, "quiet", width=140, height=24)
+        # Кнопка на случай, если Ctrl+V «не долетает» (фокус, раскладка):
+        # всегда можно вставить картинку из буфера одним кликом.
+        self.paste_btn = T.button(row, "Вставить", self.paste_image, "quiet", width=100, height=24)
+        self.paste_btn.pack(side="right", padx=(0, 8))
         self.refresh()
 
     # ---- какое фото показываем ----
@@ -152,6 +156,12 @@ class PhotoDrop(ctk.CTkFrame):
     # ---- 1 клик — просмотр, 2 клика — выбор другого ----
     def _on_press(self, e):
         self._press = (e.x_root, e.y_root)
+        # клик по блоку должен отдавать клавиатурный фокус окну:
+        # иначе Ctrl+V уходит «в никуда», пока не щёлкнешь по полю ввода
+        try:
+            self.winfo_toplevel().focus_force()
+        except Exception:  # noqa: BLE001
+            pass
 
     def _on_release(self, e):
         if self._press is None:

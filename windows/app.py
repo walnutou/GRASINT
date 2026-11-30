@@ -11,6 +11,10 @@ import subprocess
 import sys
 import threading
 import time
+
+# В onefile-сборке ускоритель загрузок hf_xet падает с Errno 22 —
+# отключаем его, huggingface_hub качает обычным HTTP.
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 from dataclasses import asdict
 import tkinter as tk
 from pathlib import Path
@@ -242,6 +246,10 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
         for seq in ("<Control-v>", "<Control-V>", "<Control-Cyrillic_em>", "<Control-Cyrillic_EM>"):
             try:
                 self.bind(seq, self._paste)          # Ctrl+V и Ctrl+М (русская раскладка)
+            except tk.TclError:
+                pass
+            try:
+                self.bind_all(seq, self._paste, add="+")
             except tk.TclError:
                 pass
         # прогресс распознавания надписей (из рабочего потока → в интерфейс через очередь событий)
@@ -995,6 +1003,19 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
                 handler = page.paste_handler
         if handler is None:
             handler = self._paste_handler_at(widget)
+
+        # Ctrl+C по файлу в проводнике кладёт в буфер список путей, а не
+        # картинку: такие файлы сразу отправляем в анализ.
+        try:
+            from PIL import ImageGrab
+
+            clip = ImageGrab.grabclipboard()
+        except Exception:  # noqa: BLE001
+            clip = None
+        if isinstance(clip, list) and clip:
+            self.start_files([str(p) for p in clip if str(p).strip()])
+            return "break"
+
         if handler is not None:
             if typing:                      # курсор в поле ввода: если в буфере текст, он вставится туда сам
                 try:
@@ -2023,6 +2044,50 @@ def _lower_priority():
 
 if __name__ == "__main__":
     _lower_priority()
+    # В оконной сборке stdout/stderr = None; tqdm и библиотеки падают с
+    # "'NoneType' object has no attribute 'write'". Даём им пустой поток.
+    if sys.stdout is None or sys.stderr is None:
+        import os as _os
+
+        _sink = open(_os.devnull, "w", encoding="utf-8")
+        if sys.stdout is None:
+            sys.stdout = _sink
+        if sys.stderr is None:
+            sys.stderr = _sink
+
+    def _headless_models() -> bool:
+        """GRASINT.exe --download-models [--log FILE] — скачать веса без окна."""
+        if "--download-models" not in sys.argv:
+            return False
+        log_path = ""
+        if "--log" in sys.argv:
+            try:
+                log_path = sys.argv[sys.argv.index("--log") + 1]
+            except (IndexError, ValueError):
+                log_path = ""
+
+        def _log(msg) -> None:
+            if not log_path:
+                return
+            try:
+                with open(log_path, "a", encoding="utf-8") as fh:
+                    fh.write(str(msg) + "\n")
+            except OSError:
+                pass
+
+        try:
+            from core.models_install import download_all
+            from core.paths import MODELS_DIR  # noqa: F401  — создаёт каталоги
+        except Exception as exc:  # noqa: BLE001
+            _log("ERROR " + repr(exc))
+            return True
+        result = download_all(log=_log)
+        _log("DONE " + repr(result))
+        return True
+
+    if _headless_models():
+        sys.exit(0)
+
     try:
         # Один AppUserModelID на ярлык и процесс: Windows показывает значок
         # GRASINT в панели задач, а не значок pythonw.exe.
@@ -2034,6 +2099,9 @@ if __name__ == "__main__":
         _win = App()
         _win.update()
         _win.deiconify()
+        # Клавиатурный фокус: без него Ctrl+V уходит «в никуда», пока не
+        # щёлкнешь по полю ввода.
+        _win.after(250, _win.focus_force)
         _win.mainloop()
     except Exception:  # noqa: BLE001
         import traceback

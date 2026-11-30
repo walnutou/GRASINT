@@ -46,6 +46,11 @@ class AnalyzePage(T.Page):
         self.drop_hint.pack(pady=(6, 0))
         self.drop_err = T.label(self.inner, "", 12, C["bad"], anchor="center", wraplength=620)
         self.drop_err.pack(pady=(6, 0))
+        # Кнопка на случай, если Ctrl+V «не долетает» (фокус/раскладка).
+        self.paste_btn = T.button(self.inner, "Вставить из буфера", self._paste_clip,
+                                  "ghost", width=200, height=32)
+        self.paste_btn.pack(pady=(10, 0))
+        self.paste_handler = self._paste_clip
         self.staged = None                    # фото загружено, но поиск ещё не запущен
         self._shown_path = None               # фото, которое сейчас показано в зоне
         self._click_timer, self._press_pos = None, None
@@ -310,6 +315,23 @@ class AnalyzePage(T.Page):
     # 1 клик — фото на весь экран, 2 клика подряд — выбрать другое (пока фото нет — один клик выбирает)
     def _drop_press(self, e):
         self._press_pos = (e.x_root, e.y_root)
+        # клик по зоне отдаёт клавиатурный фокус окну — иначе Ctrl+V не работает
+        try:
+            self.winfo_toplevel().focus_force()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _paste_clip(self):
+        """Вставить картинку из буфера (кнопка и Ctrl+V)."""
+        try:
+            from .photo_pick import clipboard_image
+
+            f = clipboard_image(self.app)
+        except Exception as exc:  # noqa: BLE001
+            self.app.toast(f"Не удалось прочитать буфер: {exc}")
+            return
+        if f:
+            self.app.start_files([f])
 
     def _drop_release(self, e):
         if self._press_pos is None:
@@ -340,6 +362,10 @@ class AnalyzePage(T.Page):
     def show_preview(self, path):
         self.staged = None
         self.go_row.pack_forget()
+        try:
+            self.paste_btn.pack_forget()
+        except Exception:  # noqa: BLE001
+            pass
         try:
             im = Image.open(path)
             im.thumbnail((420, 130))
@@ -530,6 +556,10 @@ class AnalyzePage(T.Page):
         self.drop_title.configure(text="Перетащите изображение сюда", font=T.font(18, "bold"))
         self.drop_hint.configure(text="Ctrl+V — вставить из буфера\n"
                                       "Принимаются только изображения: JPG · PNG · WEBP · BMP · TIFF")
+        try:
+            self.paste_btn.pack(pady=(10, 0))
+        except Exception:  # noqa: BLE001
+            pass
         # «Подсказки из переписки» (дата, пояс, температура, погода) здесь НЕ сбрасываем: их вводят до нажатия «Искать»,
         # и анализ этого же фото должен их учесть. Очищает их только кнопка «Сбросить».
         self.app.set_pre(plant="")

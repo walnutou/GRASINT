@@ -15,6 +15,10 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed --name GRASINT `
   --collect-data geonamescache `
   --collect-data tzdata `
   --collect-data easyocr `
+  --collect-all torchvision `
+  --collect-all transformers `
+  --collect-all geoclip `
+  --collect-all open_clip `
   --hidden-import geoclip `
   --hidden-import transformers `
   --hidden-import open_clip `
