@@ -200,11 +200,11 @@ class SettingsPage(T.Page):
         for c in range(3):
             r_nn.grid_columnconfigure(c, weight=1, uniform="models")
         self.nn_btns = []
-        items = [("Определение координат", "geoclip"), ("Похожие места (поиск)", "megaloc"),
-                 ("Спутниковые снимки", "georsclip"), ("Распознавание текста", "easyocr"),
-                 ("Растения и объекты", "plants_ai"), ("Горы и вода", "seg"),
-                 ("Объекты на фото", "owl"), ("Погода и сезон", "weather"),
-                 ("Известные вершины", "peaks")]
+        items = [("GeoCLIP", "geoclip"), ("MegaLoc", "megaloc"),
+                 ("GeoRSCLIP", "georsclip"), ("EasyOCR", "easyocr"),
+                 ("Grounding DINO + SAM 2", "plants_ai"), ("SegFormer", "seg"),
+                 ("OWL-ViT", "owl"), ("CLIP + SigLIP2 (погода)", "weather"),
+                 ("CLIP (вершины)", "peaks")]
         for i, (txt, which) in enumerate(items):
             b_ = T.button(r_nn, txt, lambda k=which: self._download_model(k), "ghost", width=100)
             b_.grid(row=i // 3, column=i % 3, sticky="ew", padx=(0, 8), pady=3)
