@@ -31,19 +31,19 @@ README.ru.md  Русская версия
 
 Ready-to-use builds are attached to the [latest release](https://github.com/walnutou/GRASINT/releases/latest).
 
-### Windows 11 (x64)
+### Windows 10/11 (x64)
 
-**`GRASINT-Setup.exe`** (~500 MiB) — the only file you need. Inside is the ready application with Python, every library and the 3D map.
+**`GRASINT-Setup.exe`** (~19 MiB) — tiny bootstrapper. It does not carry the app: the needed parts (portable Python, PyTorch CPU, libraries, application, 3D map) are downloaded from this release, each verified by SHA-256, and unpacked into a normal file tree (`runtime\`, `libs\`, `torch\`, `app\`, `assets\`, `models\`). No system Python required.
 
 1. Run `GRASINT-Setup.exe` (SmartScreen: **More info -> Run anyway**, the file is not code-signed).
-2. Choose the folder and the shortcuts — the installer copies the program and creates a desktop / Start-menu shortcut.
-3. Start GRASINT from the shortcut. Python, PyTorch and internet are not needed for the installation.
+2. Choose the folder, tick **3D map** and **model weights (~7 GB)** if you want them now.
+3. The installer downloads ~0.5 GB of parts (plus 7 GB for models if ticked), verifies every part, unpacks them, creates shortcuts and an uninstaller.
 
-Model weights (~7 GB) are downloaded inside the app: **Settings -> Download for work**. The 3D map is already inside.
+Model weights can also be downloaded later inside the app: **Settings -> Download for work**.
 
-Requirements: Windows 11 x64, 8 GB RAM (16 GB recommended), ~10 GB of disk with models.
+Requirements: Windows 10/11 x64, 8 GB RAM (16 GB recommended), ~2 GB disk for the app plus ~10 GB with models.
 
-Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall** (the entry is removed together with the folder and shortcuts).
+Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall**.
 
 ### Linux
 

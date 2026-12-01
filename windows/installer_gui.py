@@ -183,22 +183,25 @@ def pick_directory(initial: str) -> str:
 def run_install(dest: Path, shortcuts: bool, models: bool, three_d: bool):
     ST.dest = dest
     try:
-        payload = _payload()
-        if payload is not None:
-            exe = core.install_portable(
-                dest, payload, models=models, shortcuts=shortcuts,
-                three_d=three_d, progress=ST.step, log=ST.add)
-            with ST.lock:
-                ST.launcher = exe
-                ST.pythonw = exe
-                ST.done = True
-            return
-        venv_py, launcher = core.install_source(
-            SRC, dest, models=models, shortcuts=shortcuts, three_d=three_d,
-            progress=ST.step, log=ST.add)
+        import shutil
+
+        import parts_install as parts
+
+        parts.install(dest, repo=core.DEFAULT_REPO, three_d=three_d,
+                      progress=ST.step, log=ST.add)
+        launcher = Path(getattr(sys, "_MEIPASS", HERE)) / "GRASINT.exe"
+        if launcher.is_file() and launcher.resolve() != (dest / "GRASINT.exe").resolve():
+            shutil.copy2(launcher, dest / "GRASINT.exe")
+        (dest / "README-Windows.txt").write_text(core.PORTABLE_README, encoding="utf-8")
+        core.register_uninstall(dest)
+        if shortcuts:
+            for lnk in core.make_exe_shortcuts(dest):
+                ST.add("Ярлык: " + str(lnk))
+        if models:
+            parts.download_models(dest, progress=ST.step, log=ST.add)
         with ST.lock:
-            ST.launcher = launcher
-            ST.pythonw = Path(venv_py).with_name("pythonw.exe")
+            ST.launcher = dest / "GRASINT.exe"
+            ST.pythonw = dest / "GRASINT.exe"
             ST.done = True
     except Exception as e:  # noqa: BLE001
         ST.add("ОШИБКА: " + str(e))
@@ -289,9 +292,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     exe_name = Path(sys.executable).name.lower()
-    # install.exe всегда показывает установщик; --install делает то же для любого имени.
-    # Установщик с встроенным payload (GRASINT-Setup.exe) тоже всегда показывает страницу.
-    if (_payload() is None and not exe_name.startswith("install")
+    # install.exe / GRASINT-Setup.exe всегда показывают мастер; --install делает то же.
+    if (not exe_name.startswith("install") and "setup" not in exe_name
             and "--install" not in sys.argv):
         dest = _saved_dir()
         if _installed(dest):

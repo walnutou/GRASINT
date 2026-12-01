@@ -446,6 +446,9 @@ UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\GRASINT"
 UNINSTALL_PS1 = r"""$ErrorActionPreference = 'SilentlyContinue'
 $dest = Split-Path -Parent $MyInvocation.MyCommand.Path
 Get-Process GRASINT -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -like "*$dest*app.py*" } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 1
 Remove-Item (Join-Path $env:USERPROFILE 'Desktop\GRASINT.lnk') -Force
 Remove-Item (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\GRASINT.lnk') -Force

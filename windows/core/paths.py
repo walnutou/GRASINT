@@ -6,14 +6,20 @@ from pathlib import Path
 
 # В скомпилированном exe ресурсы лежат во временной папке PyInstaller, а логи,
 # история и кэш — рядом с GRASINT.exe.
-if getattr(sys, "frozen", False):
+# Для установки «частями» лаунчер задаёт GRASINT_BASE — корень установки
+# (runtime\, libs\, torch\, app\, models\, assets\).
+_ENV_BASE = os.environ.get("GRASINT_BASE")
+if _ENV_BASE:
+    BASE_DIR = Path(_ENV_BASE).resolve()
+    _BUNDLE = BASE_DIR / "app"
+elif getattr(sys, "frozen", False):
     BASE_DIR = Path(sys.executable).resolve().parent
     _BUNDLE = Path(getattr(sys, "_MEIPASS", BASE_DIR))
 else:
     BASE_DIR = Path(__file__).resolve().parent.parent
     _BUNDLE = BASE_DIR
 # Головы могут быть распакованы из exe в кэш: пути задаёт лаунчер.
-MODELS_DIR = Path(os.environ.get("GRASINT_MODELS_DIR") or (_BUNDLE / "models"))
+MODELS_DIR = Path(os.environ.get("GRASINT_MODELS_DIR") or (BASE_DIR / "models"))
 HEADS_ASSETS = Path(os.environ.get("GRASINT_HEADS_ASSETS") or (_BUNDLE / "assets"))
 LOG_DIR = BASE_DIR / "logs"
 HISTORY_DIR = BASE_DIR / "history"
