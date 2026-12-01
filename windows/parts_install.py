@@ -1,8 +1,7 @@
-"""Установка Windows-сборки по частям из GitHub Release.
+"""Download and unpack the Windows payload parts.
 
-Манифест GRASINT-parts-windows.json описывает архивы runtime/torch/libs/app/3d:
-file, size, sha256 и список частей по 64 МБ. Части качаются с докачкой,
-проверяются по SHA-256, затем распаковываются в папку установки.
+Parts live in the repository (parts/windows/) and are served from
+raw.githubusercontent.com; the release only carries the small Setup.
 """
 from __future__ import annotations
 
@@ -10,14 +9,16 @@ import hashlib
 import json
 import os
 import shutil
-import tempfile
 import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 
 PARTS_MANIFEST = "GRASINT-parts-windows.json"
-DEFAULT_API = "https://api.github.com"
+REPO = "walnutou/GRASINT"
+BRANCH = "master"
+RAW_BASE = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/parts/windows"
 UA = {"User-Agent": "GRASINT-installer"}
 
 
@@ -29,66 +30,74 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _asset(assets: dict, name: str) -> str:
-    return assets.get(name, "")
+def _base() -> str:
+    return (os.environ.get("GRASINT_PARTS_BASE") or RAW_BASE).rstrip("/\\")
 
 
-def _download_resume(url: str, out: Path, log, start_pct: int = 0, span: int = 0,
-                     progress=None) -> None:
-    pos = out.stat().st_size if out.exists() else 0
-    req = urllib.request.Request(url, headers=UA)
-    if pos:
-        req.add_header("Range", f"bytes={pos}-")
-    try:
-        r = urllib.request.urlopen(req, timeout=60)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 416 and pos:
+def _is_url(base: str) -> bool:
+    return base.startswith("http://") or base.startswith("https://")
+
+
+def _download_resume(url: str, out: Path, progress=None, pct: int = 0, span: int = 0) -> None:
+    import time
+
+    last_err: Exception | None = None
+    for _attempt in range(8):
+        pos = out.stat().st_size if out.exists() else 0
+        req = urllib.request.Request(url, headers=UA)
+        if pos:
+            req.add_header("Range", f"bytes={pos}-")
+        try:
+            r = urllib.request.urlopen(req, timeout=60)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 416 and pos:
+                return
+            last_err = exc
+            time.sleep(2)
+            continue
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            time.sleep(2)
+            continue
+        total = int(r.headers.get("Content-Length") or 0)
+        append = pos > 0 and getattr(r, "status", 200) == 206
+        if not append:
+            pos = 0
+        last = -1
+        try:
+            with r, out.open("ab" if append else "wb") as f:
+                done = 0
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    done += len(chunk)
+                    if progress and total:
+                        cur = pct + int(span * (pos + done) / total)
+                        if cur != last:
+                            last = cur
+                            progress(cur, "")
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            time.sleep(2)
+            continue
+        if total and out.stat().st_size >= pos + total:
             return
-        raise
-    total = int(r.headers.get("Content-Length") or 0)
-    append = pos > 0 and getattr(r, "status", 200) == 206
-    if not append:
-        pos = 0
-    last = -1
-    with r, out.open("ab" if append else "wb") as f:
-        done = 0
-        while True:
-            chunk = r.read(1 << 20)
-            if not chunk:
-                break
-            f.write(chunk)
-            done += len(chunk)
-            if progress and total:
-                pct = start_pct + int(span * (pos + done) / total)
-                if pct != last:
-                    last = pct
-                    progress(pct, "")
+        if not total:
+            return
+    raise RuntimeError(f"не удалось скачать {url.rsplit('/', 1)[-1]}: {last_err}")
 
 
-def _resolve_assets(repo: str, api: str, log) -> dict:
-    url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        doc = json.loads(r.read().decode("utf-8"))
-    return {a["name"]: a["browser_download_url"] for a in (doc.get("assets") or [])}
-
-
-def _local_base() -> str:
-    return os.environ.get("GRASINT_PARTS_BASE", "").rstrip("/\\")
-
-
-def _download_file(name: str, assets: dict, out: Path, log, pct, span, progress) -> None:
-    base = _local_base()
-    if base:
-        src = Path(base) / name
-        if not src.is_file():
-            raise RuntimeError(f"нет файла {name} в {base}")
-        shutil.copy2(src, out)
+def _fetch(name: str, dest: Path, progress=None, pct: int = 0, span: int = 0) -> None:
+    base = _base()
+    if _is_url(base):
+        _download_resume(f"{base}/{quote(name)}", dest, progress, pct, span)
         return
-    url = _asset(assets, name)
-    if not url:
-        raise RuntimeError(f"в релизе нет {name}")
-    _download_resume(url, out, log, pct, span, progress)
+    src = Path(base) / name
+    if not src.is_file():
+        raise RuntimeError(f"нет файла {name} в {base}")
+    shutil.copy2(src, dest)
 
 
 def _safe_extract(archive: Path, dest: Path) -> None:
@@ -102,7 +111,6 @@ def _safe_extract(archive: Path, dest: Path) -> None:
 
 
 def _stop_running(dest: Path) -> None:
-    """Закрыть запущенную копию из этой папки, иначе DLL заняты и распаковка падает."""
     if os.name != "nt":
         return
     import subprocess
@@ -119,7 +127,7 @@ def _stop_running(dest: Path) -> None:
         pass
 
 
-def install(dest: Path, *, repo: str, api: str = DEFAULT_API, three_d: bool = True,
+def install(dest: Path, *, repo: str = REPO, api: str = "", three_d: bool = True,
             progress=lambda p, m: None, log=print) -> None:
     dest = Path(dest).expanduser().resolve()
     dest.mkdir(parents=True, exist_ok=True)
@@ -128,17 +136,11 @@ def install(dest: Path, *, repo: str, api: str = DEFAULT_API, three_d: bool = Tr
     cache = dest / ".parts"
     cache.mkdir(exist_ok=True)
 
-    if _local_base():
-        manifest_path = Path(_local_base()) / PARTS_MANIFEST
-        if not manifest_path.is_file():
-            raise RuntimeError("нет манифеста частей")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        assets: dict = {}
-    else:
-        assets = _resolve_assets(repo, api, log)
-        tmp = cache / PARTS_MANIFEST
-        _download_file(PARTS_MANIFEST, assets, tmp, log, 0, 0, None)
-        manifest = json.loads(tmp.read_text(encoding="utf-8"))
+    manifest_path = cache / PARTS_MANIFEST
+    manifest_path.unlink(missing_ok=True)
+    log("Читаю манифест частей…")
+    _fetch(PARTS_MANIFEST, manifest_path)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     keys = ["runtime", "torch", "libs", "app"] + (["3d"] if three_d else [])
     total = sum(int(manifest[k]["size"]) for k in keys if k in manifest) or 1
@@ -159,9 +161,9 @@ def install(dest: Path, *, repo: str, api: str = DEFAULT_API, three_d: bool = Tr
                     start = 5 + int(88 * done_before / total)
                     span = int(88 * int(part["size"]) / total)
                     log(f"{key}: {part['name']}")
-                    _download_file(part["name"], assets, pfile, log, start, span, progress)
-                    if not pfile.exists() or pfile.stat().st_size != int(part["size"]) \
-                            or _sha256(pfile) != part["sha256"]:
+                    _fetch(part["name"], pfile, progress, start, span)
+                    if (not pfile.exists() or pfile.stat().st_size != int(part["size"])
+                            or _sha256(pfile) != part["sha256"]):
                         pfile.unlink(missing_ok=True)
                         raise RuntimeError(f"{part['name']}: SHA-256 не совпал")
                 with pfile.open("rb") as src:

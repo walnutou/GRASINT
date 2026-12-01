@@ -33,7 +33,7 @@ Ready-to-use builds are attached to the [latest release](https://github.com/waln
 
 ### Windows 10/11 (x64)
 
-**`GRASINT-Setup.exe`** (~19 MiB) — tiny bootstrapper. It does not carry the app: the needed parts (portable Python, PyTorch CPU, libraries, application, 3D map) are downloaded from this release, each verified by SHA-256, and unpacked into a normal file tree (`runtime\`, `libs\`, `torch\`, `app\`, `assets\`, `models\`). No system Python required.
+**`GRASINT-Setup.exe`** (~19 MiB) — tiny bootstrapper. It does not carry the app: the needed parts (portable Python, PyTorch CPU, libraries, application, 3D map) are downloaded from the repository (parts/windows, master branch), each verified by SHA-256, and unpacked into a normal file tree (`runtime\`, `libs\`, `torch\`, `app\`, `assets\`, `models\`). No system Python required.
 
 1. Run `GRASINT-Setup.exe` (SmartScreen: **More info -> Run anyway**, the file is not code-signed).
 2. Choose the folder, tick **3D map** and **model weights (~7 GB)** if you want them now.
