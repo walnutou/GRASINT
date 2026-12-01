@@ -339,8 +339,13 @@ def make_launcher(dest: Path, python: str):
     launcher = dest / "launcher"
     prefix = ""
     libs = dest / "libs"
+    rt = dest / "runtime"
     if libs.is_dir():
-        prefix = f'export PYTHONPATH="{libs}"\n'
+        prefix += f'export PYTHONPATH="{libs}"\n'
+    if (rt / "lib" / "tcl8.6").is_dir():
+        prefix += (f'export TCL_LIBRARY="{rt}/lib/tcl8.6"\n'
+                   f'export TK_LIBRARY="{rt}/lib/tk8.6"\n'
+                   f'export LD_LIBRARY_PATH="{rt}/lib:$LD_LIBRARY_PATH"\n')
     launcher.write_text(
         "#!/bin/sh\n"
         + prefix
