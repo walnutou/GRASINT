@@ -49,10 +49,12 @@ Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall**.
 
 #### Arch Linux and other x86_64 distributions (prebuilt)
 
-**`GRASINT-Setup`** (~17 MB) is the installer. It downloads the self-contained payload
-from the release in 64 MB parts: portable Python, torch and the libraries (~480 MB),
-the app (~29 MB) and the optional 3D map (~92 MB). Every part is checked with SHA-256.
-**No system Python is required** — the app runs on the bundled runtime.
+**`GRASINT-Setup`** (~17 MB) is the installer. The payload lives in the repository
+(`parts/linux`, master branch) and is served from raw.githubusercontent.com: portable
+Python, torch and the libraries (~480 MB), the app (~29 MB) and the optional 3D map
+(~92 MB), in 64 MB parts, each checked with SHA-256. The release only carries the
+small installers and the promo. **No system Python is required** — the app runs on
+the bundled runtime.
 
 ```sh
 sudo pacman -S --needed exiftool ffmpeg  # optional: metadata and video helpers
@@ -66,7 +68,7 @@ Silent install (no browser, logs to the terminal):
 ./GRASINT-Setup --silent --dir ~/GRASINT
 ```
 
-The installer downloads `GRASINT-1.0.4-linux.zip` from the latest release, copies the app to `~/GRASINT`, creates `.venv`, installs PyTorch (CPU) and the libraries, adds the `grasint.desktop` menu entry, and downloads the 3D map (`streets-gl.zip`) if you tick it. After that, start GRASINT from the menu or with `~/GRASINT/launcher`.
+The installer downloads the parts from `parts/linux`, unpacks portable Python, torch, the libraries and the app into `~/GRASINT` (`runtime/`, `libs/`, `app/`, `assets/`), adds the `grasint.desktop` menu entry, downloads the 3D map if you tick it, and optionally the model weights. After that, start GRASINT from the menu or with `~/GRASINT/launcher`.
 
 `GRASINT.sh` is the same installer packaged as a self-extracting shell script (any distribution):
 

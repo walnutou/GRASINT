@@ -1,0 +1,98 @@
+{
+ "version": "1.0.4",
+ "runtime": {
+  "file": "runtime.tar.zst",
+  "size": 41356410,
+  "sha256": "07f778af22bb9b0679c598045bb7c8a079a0167ec9178c8d31ed794615f1370f",
+  "parts": [
+   {
+    "name": "runtime.tar.zst.part01",
+    "size": 41356410,
+    "sha256": "07f778af22bb9b0679c598045bb7c8a079a0167ec9178c8d31ed794615f1370f"
+   }
+  ]
+ },
+ "torch": {
+  "file": "torch.tar.zst",
+  "size": 151721958,
+  "sha256": "aee93e1ccb89ad7348a557bc0436e4ccf95ed7d6426e9d124269082f45b855da",
+  "parts": [
+   {
+    "name": "torch.tar.zst.part01",
+    "size": 67108864,
+    "sha256": "13ae8123254645e2298de0f57ecf12144a1b0fceb5531c55925024ad8a5b1ac5"
+   },
+   {
+    "name": "torch.tar.zst.part02",
+    "size": 67108864,
+    "sha256": "b76f49417f8383fb062b0f29428684fb0afe2fcc7eaf1071a343e29a5853acd0"
+   },
+   {
+    "name": "torch.tar.zst.part03",
+    "size": 17504230,
+    "sha256": "2c7e394ae41a7ade91d7071e2bf1a7947b994e1026f2a00fbdbd65bbefc27ed0"
+   }
+  ]
+ },
+ "libs": {
+  "file": "libs.tar.zst",
+  "size": 295648176,
+  "sha256": "b05d7670ee83de1d59a1739e86ca6446daa160cd3337871ad6d095d48ed3f091",
+  "parts": [
+   {
+    "name": "libs.tar.zst.part01",
+    "size": 67108864,
+    "sha256": "20868c09226d6b970ce76d234114aed95c804be2ef5f9a54839a7ac751e0c847"
+   },
+   {
+    "name": "libs.tar.zst.part02",
+    "size": 67108864,
+    "sha256": "4b8c279108fbdb8c9f64c295565d0adead98332e51df8edc96d7c86a0df9d919"
+   },
+   {
+    "name": "libs.tar.zst.part03",
+    "size": 67108864,
+    "sha256": "0c35b9264edc5d64e4e09c529f57f004a21b099b56d40186d3d464722bddb480"
+   },
+   {
+    "name": "libs.tar.zst.part04",
+    "size": 67108864,
+    "sha256": "d0d5f7750bfaa1039928b5410bdd13ddddd22bcd815840396ca7c5b8a3247024"
+   },
+   {
+    "name": "libs.tar.zst.part05",
+    "size": 27212720,
+    "sha256": "92533e337d02661e116ed817e74353a3599cf0119643f74d076c677f929fb1af"
+   }
+  ]
+ },
+ "app": {
+  "file": "GRASINT-1.0.4-linux.zip",
+  "size": 29048741,
+  "sha256": "0742484054161814d399ad3093db589d377781edd8b6b8f7c8d251b2ea5b3ea4",
+  "parts": [
+   {
+    "name": "GRASINT-1.0.4-linux.zip.part01",
+    "size": 29048741,
+    "sha256": "0742484054161814d399ad3093db589d377781edd8b6b8f7c8d251b2ea5b3ea4"
+   }
+  ]
+ },
+ "3d": {
+  "file": "streets-gl.zip",
+  "size": 95779968,
+  "sha256": "74fce5ae73a1347973129cc149ca21145c1508a0f1b30f73f73f48fb71a9d26a",
+  "parts": [
+   {
+    "name": "streets-gl.zip.part01",
+    "size": 67108864,
+    "sha256": "f266d25345da3680a1567b051bd3faf8491d5175d09517b4998722a2ff9cfea4"
+   },
+   {
+    "name": "streets-gl.zip.part02",
+    "size": 28671104,
+    "sha256": "4a8a0e3129b2293c40990716534a6e5f7100bd32f6124c7223ef7f30313be519"
+   }
+  ]
+ }
+}

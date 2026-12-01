@@ -31,6 +31,7 @@ SRC = Path(__file__).resolve().parent
 DEFAULT_REPO = os.environ.get("GRASINT_REPO", "walnutou/GRASINT")
 DEFAULT_API = "https://api.github.com"
 PARTS_MANIFEST = "GRASINT-parts.json"
+PARTS_BASE = os.environ.get("GRASINT_PARTS_BASE") or "https://raw.githubusercontent.com/walnutou/GRASINT/master/parts/linux"
 SKIP = {".git", ".venv", ".opencode", "__pycache__", "cache", "history", "logs",
         "reports", "dist", "build", ".ruff_cache"}
 SKIP_FILES = {".grasint-version"}
@@ -126,7 +127,7 @@ def install_payload(dest: Path, repo: str, api: str, log):
                 if not entry:
                     raise SystemExit(f"в манифесте нет компонента {key}")
                 log(f"Компонент {key}: {int(entry['size']) // 1048576} МБ")
-                part_file = _download_parts(entry, assets, tmp, log, key)
+                part_file = _download_parts(entry, assets, tmp, log, key, (manifest or {}).get("_base"))
                 target = dest / "runtime" if key == "runtime" else dest / "libs"
                 target.mkdir(parents=True, exist_ok=True)
                 _extract_archive(part_file, target)
@@ -233,7 +234,7 @@ def _download_resume(url: str, out: Path, log=None):
     return out
 
 
-def _download_parts(entry: dict, assets, tmp: Path, log, label: str) -> Path:
+def _download_parts(entry: dict, assets, tmp: Path, log, label: str, base: str | None = None) -> Path:
     parts = entry.get("parts") or []
     total = sum(int(p.get("size") or 0) for p in parts) or 1
     done = 0
@@ -241,14 +242,17 @@ def _download_parts(entry: dict, assets, tmp: Path, log, label: str) -> Path:
     with out.open("wb") as f:
         for i, p in enumerate(parts, 1):
             part = tmp / p["name"]
-            a = _asset(assets, p["name"])
-            if a is None:
-                raise SystemExit(f"{label}: в релизе нет части {p['name']}")
+            url = f"{base}/{p['name']}" if base else ""
+            if not url:
+                a = _asset(assets, p["name"])
+                if a is None:
+                    raise SystemExit(f"{label}: в релизе нет части {p['name']}")
+                url = a["browser_download_url"]
             ok = (part.exists() and part.stat().st_size == int(p["size"])
                   and _sha256(part) == p["sha256"])
             if not ok:
                 log(f"{label}: часть {i}/{len(parts)} — {int(p['size']) // 1048576} МБ")
-                _download_resume(a["browser_download_url"], part, None)
+                _download_resume(url, part, None)
                 if part.stat().st_size != int(p["size"]) or _sha256(part) != p["sha256"]:
                     part.unlink(missing_ok=True)
                     raise SystemExit(f"{label}: часть {p['name']} повреждена")
@@ -262,11 +266,22 @@ def _download_parts(entry: dict, assets, tmp: Path, log, label: str) -> Path:
 
 
 def _read_manifest(assets, tmp: Path, log):
+    # 1) манифест из репозитория (так же, как в Windows-сборке)
+    base = PARTS_BASE.rstrip("/")
+    mp = tmp / PARTS_MANIFEST
+    try:
+        log("Читаю манифест частей из репозитория…")
+        _download(f"{base}/{PARTS_MANIFEST}", mp, log)
+        doc = json.loads(mp.read_text(encoding="utf-8"))
+        doc["_base"] = base
+        return doc
+    except Exception as e:  # noqa: BLE001
+        log("Манифест в репозитории недоступен: " + str(e)[:100])
+    # 2) старый путь: манифест из релиза
     a = _asset(assets, PARTS_MANIFEST)
     if a is None:
         return None
-    mp = tmp / PARTS_MANIFEST
-    log("Читаю манифест частей…")
+    log("Читаю манифест частей из релиза…")
     _download(a["browser_download_url"], mp, log)
     try:
         return json.loads(mp.read_text(encoding="utf-8"))
@@ -288,7 +303,7 @@ def fetch_release(repo: str, log, api: str = DEFAULT_API):
         app = (manifest or {}).get("app") or {}
         if app.get("parts"):
             log(f"Скачиваю {app['file']} по частям…")
-            zip_path = _download_parts(app, assets, tmp, log, "Приложение")
+            zip_path = _download_parts(app, assets, tmp, log, "Приложение", manifest.get("_base"))
         else:
             zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
             asset = next((a for a in zips if "linux" in a["name"].lower()), zips[0] if zips else None)
@@ -459,7 +474,7 @@ def fetch_3d_asset(repo: str, dest: Path, log, api: str = DEFAULT_API) -> bool:
         entry = (manifest or {}).get("3d") or {}
         if entry.get("parts"):
             log("Скачиваю 3D-карту по частям…")
-            zip_path = _download_parts(entry, assets, tmp, log, "3D")
+            zip_path = _download_parts(entry, assets, tmp, log, "3D", manifest.get("_base"))
         else:
             asset = _asset(assets, "streets-gl.zip")
             if asset is None:
