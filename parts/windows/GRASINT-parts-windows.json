@@ -58,13 +58,13 @@
  },
  "app": {
   "file": "app.zip",
-  "size": 27187741,
-  "sha256": "08d46ea7003b88dc1ce417b1c96821915fa6bc89ae7b22ca3a9eade76e0d6940",
+  "size": 27188071,
+  "sha256": "143124d885fa584a199935dce14d5945237f0ef954f943335a82e6fb54a8e39a",
   "parts": [
    {
     "name": "app.zip.part01",
-    "size": 27187741,
-    "sha256": "08d46ea7003b88dc1ce417b1c96821915fa6bc89ae7b22ca3a9eade76e0d6940"
+    "size": 27188071,
+    "sha256": "143124d885fa584a199935dce14d5945237f0ef954f943335a82e6fb54a8e39a"
    }
   ]
  },
