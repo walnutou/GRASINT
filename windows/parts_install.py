@@ -101,10 +101,30 @@ def _safe_extract(archive: Path, dest: Path) -> None:
         z.extractall(dest)
 
 
+def _stop_running(dest: Path) -> None:
+    """Закрыть запущенную копию из этой папки, иначе DLL заняты и распаковка падает."""
+    if os.name != "nt":
+        return
+    import subprocess
+
+    quoted = str(dest).replace("'", "''")
+    ps = ("Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | "
+          f"Where-Object {{ $_.ExecutablePath -like '{quoted}*' }} | "
+          "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }")
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=False,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                       timeout=60)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def install(dest: Path, *, repo: str, api: str = DEFAULT_API, three_d: bool = True,
             progress=lambda p, m: None, log=print) -> None:
     dest = Path(dest).expanduser().resolve()
     dest.mkdir(parents=True, exist_ok=True)
+    log("Закрываю запущенную GRASINT, если она открыта…")
+    _stop_running(dest)
     cache = dest / ".parts"
     cache.mkdir(exist_ok=True)
 
