@@ -49,11 +49,13 @@ Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall** (the e
 
 #### Arch Linux and other x86_64 distributions (prebuilt)
 
-**`GRASINT-Setup`** (~17 MB) is the installer. The app (~28 MB) and the optional 3D map
-(~92 MB) are downloaded from the release in 8 MB parts and verified with SHA-256.
+**`GRASINT-Setup`** (~17 MB) is the installer. It downloads the self-contained payload
+from the release in 64 MB parts: portable Python, torch and the libraries (~480 MB),
+the app (~29 MB) and the optional 3D map (~92 MB). Every part is checked with SHA-256.
+**No system Python is required** — the app runs on the bundled runtime.
 
 ```sh
-sudo pacman -S --needed python tk        # Arch; on Debian/Ubuntu: sudo apt install python3 python3-tk
+sudo pacman -S --needed exiftool ffmpeg  # optional: metadata and video helpers
 chmod +x GRASINT-Setup
 ./GRASINT-Setup                    # opens the install page in the browser
 ```

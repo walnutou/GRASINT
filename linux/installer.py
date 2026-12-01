@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 import urllib.error
@@ -93,12 +94,65 @@ def ask_keys_cli(log=print):
         log("Ключи пропущены.")
 
 
+def _extract_archive(path: Path, dest: Path):
+    dest.mkdir(parents=True, exist_ok=True)
+    if path.suffix.lower() == ".zip":
+        with zipfile.ZipFile(path) as z:
+            z.extractall(dest)
+    elif path.name.lower().endswith(".tar.zst"):
+        with tarfile.open(path, "r:zst") as t:
+            t.extractall(dest, filter="data")
+    else:
+        with tarfile.open(path, "r:*") as t:
+            t.extractall(dest, filter="data")
+
+
+def install_payload(dest: Path, repo: str, api: str, log):
+    """Download portable Python + torch + libraries (parts) and unpack them.
+    Returns the runtime python path, or None when the release has no such payload."""
+    try:
+        url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
+        req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            doc = json.loads(r.read().decode("utf-8"))
+        assets = doc.get("assets") or []
+        tmp = Path(tempfile.mkdtemp(prefix="grasint-payload-"))
+        try:
+            manifest = _read_manifest(assets, tmp, log)
+            if not manifest or not manifest.get("runtime"):
+                return None
+            for key in ("runtime", "torch", "libs"):
+                entry = manifest.get(key)
+                if not entry:
+                    raise SystemExit(f"в манифесте нет компонента {key}")
+                log(f"Компонент {key}: {int(entry['size']) // 1048576} МБ")
+                part_file = _download_parts(entry, assets, tmp, log, key)
+                target = dest / "runtime" if key == "runtime" else dest / "libs"
+                target.mkdir(parents=True, exist_ok=True)
+                _extract_archive(part_file, target)
+                part_file.unlink(missing_ok=True)
+            py = dest / "runtime" / "bin" / "python3"
+            if not py.is_file():
+                return None
+            log("Python, torch и библиотеки установлены локально.")
+            return str(py)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    except Exception as e:  # noqa: BLE001
+        log("Автономный комплект не установлен: " + str(e)[:160])
+        return None
+
+
 def download_models(dest: Path, python: str, log):
     log("Проверяю веса моделей (при необходимости ~7 ГБ)…")
     code = ("from core.models_install import download_all; "
             "import sys; r=download_all(); "
             "sys.exit(0 if not r['failed'] else 1)")
-    rc = subprocess.run([python, "-u", "-c", code], cwd=str(dest)).returncode
+    env = dict(os.environ)
+    libs = dest / "libs"
+    if libs.is_dir():
+        env["PYTHONPATH"] = str(libs)
+    rc = subprocess.run([python, "-u", "-c", code], cwd=str(dest), env=env).returncode
     if rc != 0:
         log("Часть моделей не скачалась — можно повторить в Настройках → «Скачать для работы».")
     return rc == 0
@@ -283,9 +337,14 @@ def make_launcher(dest: Path, python: str):
         launcher.chmod(0o755)
         return launcher
     launcher = dest / "launcher"
+    prefix = ""
+    libs = dest / "libs"
+    if libs.is_dir():
+        prefix = f'export PYTHONPATH="{libs}"\n'
     launcher.write_text(
         "#!/bin/sh\n"
-        f'exec "{python}" "{app}" "$@"\n', encoding="utf-8")
+        + prefix
+        + f'exec "{python}" "{app}" "$@"\n', encoding="utf-8")
     launcher.chmod(0o755)
     return launcher
 
@@ -448,14 +507,18 @@ def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=Fal
         if tmp:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    if venv:
-        python = str(Path(venv).expanduser().resolve() / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python"))
-        if not Path(python).is_file():
-            raise SystemExit(f"Нет python в venv: {python}")
-    elif skip_deps:
-        python = sys.executable
-    else:
-        python = ensure_deps(dest, log)
+    python = ""
+    if not skip_deps:
+        python = install_payload(dest, repo or DEFAULT_REPO, api, log) or ""
+    if not python:
+        if venv:
+            python = str(Path(venv).expanduser().resolve() / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python"))
+            if not Path(python).is_file():
+                raise SystemExit(f"Нет python в venv: {python}")
+        elif skip_deps:
+            python = sys.executable
+        else:
+            python = ensure_deps(dest, log)
 
     if models:
         download_models(dest, python, log)

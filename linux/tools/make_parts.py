@@ -47,17 +47,22 @@ def split(path: Path, outdir: Path, chunk: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("files", nargs="+", type=Path)
+    ap.add_argument("files", nargs="+")
     ap.add_argument("--out", type=Path, default=Path("release-parts"))
     ap.add_argument("--chunk-mb", type=int, default=8)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     chunk = a.chunk_mb * 1024 * 1024
     doc: dict = {"version": __version__}
-    for path in a.files:
-        key = "3d" if path.name == "streets-gl.zip" else "app"
+    for item in a.files:
+        if "=" in item:
+            key, name = item.split("=", 1)
+        else:
+            name = item
+            key = "3d" if Path(name).name == "streets-gl.zip" else "app"
+        path = Path(name)
         doc[key] = split(path, a.out, chunk)
-        print(f"{path.name}: {len(doc[key]['parts'])} частей по {a.chunk_mb} МБ")
+        print(f"{key}: {path.name} — {len(doc[key]['parts'])} частей по {a.chunk_mb} МБ")
     (a.out / "GRASINT-parts.json").write_text(
         json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     print("манифест:", a.out / "GRASINT-parts.json")
