@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -28,6 +29,7 @@ APP = "GRASINT"
 SRC = Path(__file__).resolve().parent
 DEFAULT_REPO = os.environ.get("GRASINT_REPO", "walnutou/GRASINT")
 DEFAULT_API = "https://api.github.com"
+PARTS_MANIFEST = "GRASINT-parts.json"
 SKIP = {".git", ".venv", ".opencode", "__pycache__", "cache", "history", "logs",
         "reports", "dist", "build", ".ruff_cache"}
 SKIP_FILES = {".grasint-version"}
@@ -133,41 +135,133 @@ def _download(url: str, out: Path, log):
     return out
 
 
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def _asset(assets, name: str):
+    return next((a for a in assets if str(a.get("name", "")) == name), None)
+
+
+def _download_resume(url: str, out: Path, log=None):
+    """Download with HTTP Range resume; returns the output path."""
+    pos = out.stat().st_size if out.exists() else 0
+    req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
+    if pos:
+        req.add_header("Range", f"bytes={pos}-")
+    try:
+        r = urllib.request.urlopen(req, timeout=60)
+    except urllib.error.HTTPError as e:
+        if e.code == 416 and pos:
+            return out
+        raise
+    total = int(r.headers.get("Content-Length") or 0)
+    append = pos > 0 and getattr(r, "status", 200) == 206
+    if not append:
+        pos = 0
+    with r, out.open("ab" if append else "wb") as f:
+        done = pos
+        last = -1
+        while True:
+            chunk = r.read(256 * 1024)
+            if not chunk:
+                break
+            f.write(chunk)
+            done += len(chunk)
+            pct = (done * 100 // (pos + total)) if total else 0
+            if log and total and pct >= last + 10:
+                last = pct
+                log(f"Скачано {pct}%")
+    return out
+
+
+def _download_parts(entry: dict, assets, tmp: Path, log, label: str) -> Path:
+    parts = entry.get("parts") or []
+    total = sum(int(p.get("size") or 0) for p in parts) or 1
+    done = 0
+    out = tmp / entry["file"]
+    with out.open("wb") as f:
+        for i, p in enumerate(parts, 1):
+            part = tmp / p["name"]
+            a = _asset(assets, p["name"])
+            if a is None:
+                raise SystemExit(f"{label}: в релизе нет части {p['name']}")
+            ok = (part.exists() and part.stat().st_size == int(p["size"])
+                  and _sha256(part) == p["sha256"])
+            if not ok:
+                log(f"{label}: часть {i}/{len(parts)} — {int(p['size']) // 1048576} МБ")
+                _download_resume(a["browser_download_url"], part, None)
+                if part.stat().st_size != int(p["size"]) or _sha256(part) != p["sha256"]:
+                    part.unlink(missing_ok=True)
+                    raise SystemExit(f"{label}: часть {p['name']} повреждена")
+            f.write(part.read_bytes())
+            part.unlink(missing_ok=True)
+            done += int(p["size"])
+            log(f"Скачано {min(99, done * 100 // total)}%")
+    if _sha256(out) != entry["sha256"]:
+        raise SystemExit(f"{label}: SHA-256 файла не совпал")
+    return out
+
+
+def _read_manifest(assets, tmp: Path, log):
+    a = _asset(assets, PARTS_MANIFEST)
+    if a is None:
+        return None
+    mp = tmp / PARTS_MANIFEST
+    log("Читаю манифест частей…")
+    _download(a["browser_download_url"], mp, log)
+    try:
+        return json.loads(mp.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def fetch_release(repo: str, log, api: str = DEFAULT_API):
-    """Скачивает zip последнего релиза и распаковывает во временную папку."""
+    """Скачивает приложение из последнего релиза: по частям (манифест) или одним zip."""
     url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
     log(f"Смотрю последний релиз {repo}…")
     req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
     with urllib.request.urlopen(req, timeout=30) as r:
         doc = json.loads(r.read().decode("utf-8"))
     assets = doc.get("assets") or []
-    zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
-    asset = next((a for a in zips if "linux" in a["name"].lower()), zips[0] if zips else None)
-    if asset is None:
-        raise SystemExit("В релизе нет zip-архива приложения")
     tmp = Path(tempfile.mkdtemp(prefix="grasint-install-"))
-    zip_path = tmp / "app.zip"
-    log(f"Скачиваю {asset['name']} ({int(asset.get('size') or 0) // 1048576} МБ)…")
-    _download(asset["browser_download_url"], zip_path, log)
-    digest = str(asset.get("digest") or "")
-    if not digest.lower().startswith("sha256:"):
+    try:
+        manifest = _read_manifest(assets, tmp, log)
+        app = (manifest or {}).get("app") or {}
+        if app.get("parts"):
+            log(f"Скачиваю {app['file']} по частям…")
+            zip_path = _download_parts(app, assets, tmp, log, "Приложение")
+        else:
+            zips = [a for a in assets if str(a.get("name", "")).lower().endswith(".zip")]
+            asset = next((a for a in zips if "linux" in a["name"].lower()), zips[0] if zips else None)
+            if asset is None:
+                raise SystemExit("В релизе нет zip-архива приложения")
+            zip_path = tmp / "app.zip"
+            log(f"Скачиваю {asset['name']} ({int(asset.get('size') or 0) // 1048576} МБ)…")
+            _download(asset["browser_download_url"], zip_path, log)
+            digest = str(asset.get("digest") or "")
+            if not digest.lower().startswith("sha256:"):
+                raise SystemExit("В релизе нет SHA-256 — установка отклонена")
+            got = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+            if got != digest.split(":", 1)[1].lower():
+                raise SystemExit("SHA-256 архива не совпал")
+        root = tmp / "app"
+        root.mkdir()
+        with zipfile.ZipFile(zip_path) as z:
+            z.extractall(root)
+        dirs = [p for p in root.iterdir() if p.is_dir()]
+        if not (root / "app.py").is_file() and len(dirs) == 1 and (dirs[0] / "app.py").is_file():
+            root = dirs[0]
+        if not (root / "app.py").is_file():
+            raise SystemExit("В архиве нет app.py")
+        return root, tmp
+    except Exception:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise SystemExit("В релизе нет SHA-256 — установка отклонена")
-    got = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-    if got != digest.split(":", 1)[1].lower():
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise SystemExit("SHA-256 архива не совпал")
-    root = tmp / "app"
-    root.mkdir()
-    with zipfile.ZipFile(zip_path) as z:
-        z.extractall(root)
-    dirs = [p for p in root.iterdir() if p.is_dir()]
-    if not (root / "app.py").is_file() and len(dirs) == 1 and (dirs[0] / "app.py").is_file():
-        root = dirs[0]
-    if not (root / "app.py").is_file():
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise SystemExit("В архиве нет app.py")
-    return root, tmp
+        raise
 
 
 def make_launcher(dest: Path, python: str):
@@ -258,7 +352,15 @@ def ensure_deps(dest: Path, log):
     """install.py сам создаёт .venv, ставит PyTorch CPU, библиотеки и EasyOCR."""
     py = venv_python(dest)
     log("Создаю окружение и ставлю зависимости (долго, один раз)…")
-    rc = subprocess.run([sys.executable, str(dest / "install.py")], cwd=str(dest)).returncode
+    # В собранном PyInstaller-бинарнике sys.executable — это сам установщик,
+    # а не Python. Для venv нужен настоящий python3 из системы.
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("GRASINT_PYTHON") or shutil.which("python3") or shutil.which("python")
+        if not base:
+            raise SystemExit("Нужен Python 3.10+ (python3). Установите его и запустите установщик снова.")
+    else:
+        base = sys.executable
+    rc = subprocess.run([base, str(dest / "install.py")], cwd=str(dest)).returncode
     if rc != 0 or not py.exists():
         raise SystemExit("Не удалось поставить зависимости. Запустите install.py вручную.")
     return str(py)
@@ -281,43 +383,49 @@ def launch_app(launcher: Path):
 
 
 def fetch_3d_asset(repo: str, dest: Path, log, api: str = DEFAULT_API) -> bool:
-    """Download the optional Streets GL 3D map asset into dest/assets/streets-gl."""
+    """Download the optional Streets GL 3D map (parts or one zip) into dest/assets."""
+    tmp = Path(tempfile.mkdtemp(prefix="grasint-3d-"))
     try:
         url = f"{api.rstrip('/')}/repos/{repo}/releases/latest"
         req = urllib.request.Request(url, headers={"User-Agent": "GRASINT-installer"})
         with urllib.request.urlopen(req, timeout=30) as r:
             doc = json.loads(r.read().decode("utf-8"))
-        asset = next((a for a in (doc.get("assets") or [])
-                      if str(a.get("name", "")) == "streets-gl.zip"), None)
-        if asset is None:
-            log("3D-карта: в релизе нет streets-gl.zip — пропускаю.")
-            return False
-        log("Скачиваю 3D-карту Streets GL…")
-        tmp = dest / ".streets-gl.zip.part"
-        _download(asset["browser_download_url"], tmp, log)
-        digest = str(asset.get("digest") or "")
-        if digest.lower().startswith("sha256:"):
-            got = hashlib.sha256(tmp.read_bytes()).hexdigest()
-            if got != digest.split(":", 1)[1].lower():
-                tmp.unlink(missing_ok=True)
-                log("3D-карта: SHA-256 не совпал — пропускаю.")
+        assets = doc.get("assets") or []
+        manifest = _read_manifest(assets, tmp, log)
+        entry = (manifest or {}).get("3d") or {}
+        if entry.get("parts"):
+            log("Скачиваю 3D-карту по частям…")
+            zip_path = _download_parts(entry, assets, tmp, log, "3D")
+        else:
+            asset = _asset(assets, "streets-gl.zip")
+            if asset is None:
+                log("3D-карта: в релизе нет streets-gl.zip — пропускаю.")
                 return False
+            log("Скачиваю 3D-карту Streets GL…")
+            zip_path = tmp / "streets-gl.zip"
+            _download(asset["browser_download_url"], zip_path, log)
+            digest = str(asset.get("digest") or "")
+            if digest.lower().startswith("sha256:"):
+                if hashlib.sha256(zip_path.read_bytes()).hexdigest() != digest.split(":", 1)[1].lower():
+                    log("3D-карта: SHA-256 не совпал — пропускаю.")
+                    return False
         target = dest / "assets"
         target.mkdir(parents=True, exist_ok=True)
         root = target.resolve()
-        with zipfile.ZipFile(tmp) as z:
+        with zipfile.ZipFile(zip_path) as z:
             for name in z.namelist():
                 out = (target / name).resolve()
                 if root != out and root not in out.parents:
                     raise ValueError("небезопасный путь в архиве 3D-карты")
             z.extractall(target)
-        tmp.unlink(missing_ok=True)
         ok = (target / "streets-gl" / "index.html").is_file()
         log("3D-карта готова." if ok else "3D-карта: архив без streets-gl.")
         return ok
     except Exception as e:  # noqa: BLE001
         log("3D-карта не скачалась: " + str(e)[:160])
         return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def install(dest: Path, *, repo: str = "", api: str = DEFAULT_API, skip_deps=False,
@@ -1275,12 +1383,14 @@ def main():
     ap.add_argument("--venv", default="")
     ap.add_argument("--no-shortcut", action="store_true")
     ap.add_argument("--no-models", action="store_true")
+    ap.add_argument("--no-3d", action="store_true")
     ap.add_argument("--no-keys", action="store_true")
     a = ap.parse_args()
     if not a.silent:
         return gui() if a.tk else run_web()
     install(Path(a.dir), repo=a.repo, api=a.api, skip_deps=a.skip_deps,
-            venv=a.venv or None, shortcut=not a.no_shortcut, models=not a.no_models)
+            venv=a.venv or None, shortcut=not a.no_shortcut, models=not a.no_models,
+            threed=not a.no_3d)
     if not a.no_keys:
         ask_keys_cli()
 

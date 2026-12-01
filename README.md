@@ -49,6 +49,9 @@ Uninstall: **Settings -> Apps -> Installed apps -> GRASINT -> Uninstall** (the e
 
 #### Arch Linux and other x86_64 distributions (prebuilt)
 
+**`GRASINT-Setup`** (~17 MB) is the installer. The app (~28 MB) and the optional 3D map
+(~92 MB) are downloaded from the release in 8 MB parts and verified with SHA-256.
+
 ```sh
 sudo pacman -S --needed python tk        # Arch; on Debian/Ubuntu: sudo apt install python3 python3-tk
 chmod +x GRASINT-Setup
