@@ -480,7 +480,7 @@ def _app_version() -> str:
         found = re.search(r'__version__\s*=\s*"([^"]+)"', text)
         if found:
             return found.group(1)
-    return "0.0.0"
+    return "1.0.4"
 
 
 def register_uninstall(dest: Path) -> None:
@@ -511,8 +511,13 @@ def register_uninstall(dest: Path) -> None:
         }
         for name, value in strings.items():
             winreg.SetValueEx(key, name, 0, winreg.REG_SZ, value)
-        exe = dest / "GRASINT.exe"
-        size_kb = exe.stat().st_size // 1024 if exe.is_file() else 0
+        size_kb = 0
+        for root, _dirs, files in os.walk(dest):
+            for fname in files:
+                try:
+                    size_kb += os.path.getsize(os.path.join(root, fname)) // 1024
+                except OSError:
+                    pass
         winreg.SetValueEx(key, "EstimatedSize", 0, winreg.REG_DWORD, size_kb)
         winreg.SetValueEx(key, "NoModify", 0, winreg.REG_DWORD, 1)
         winreg.SetValueEx(key, "NoRepair", 0, winreg.REG_DWORD, 1)
