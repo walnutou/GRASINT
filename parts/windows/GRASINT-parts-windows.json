@@ -1,0 +1,88 @@
+{
+ "version": "1.0.4",
+ "runtime": {
+  "file": "runtime.zip",
+  "size": 27060986,
+  "sha256": "97ef6d85b3ed7ee144826e0a66fa6db5560a45b517d48f1edc3668b9f9443324",
+  "parts": [
+   {
+    "name": "runtime.zip.part01",
+    "size": 27060986,
+    "sha256": "97ef6d85b3ed7ee144826e0a66fa6db5560a45b517d48f1edc3668b9f9443324"
+   }
+  ]
+ },
+ "torch": {
+  "file": "torch.zip",
+  "size": 128047196,
+  "sha256": "168480f01fc958d15247473f8f495344bce0d535ca004cb454f86032b5f34c80",
+  "parts": [
+   {
+    "name": "torch.zip.part01",
+    "size": 67108864,
+    "sha256": "1c76083a6bd52bfd1f4693176f038b244441a13064d5e5d2b5177ef56c25537c"
+   },
+   {
+    "name": "torch.zip.part02",
+    "size": 60938332,
+    "sha256": "d2bf29b498ad0b5b79cb8c1595f95fc784d00e6de946cfbcb69719f8679ce5a4"
+   }
+  ]
+ },
+ "libs": {
+  "file": "libs.zip",
+  "size": 251548964,
+  "sha256": "2ba4abba703234f4a2c80683fb4221a511fcc39e6fd82e27ae89327a2adac184",
+  "parts": [
+   {
+    "name": "libs.zip.part01",
+    "size": 67108864,
+    "sha256": "25eee72aeaa24b776d28e3e6ed2d8f54d91ed81688279f9e7d80be0e14732ab9"
+   },
+   {
+    "name": "libs.zip.part02",
+    "size": 67108864,
+    "sha256": "5d9b0584a3ccceefafe497158c06f4d58a2286512493bc4771e8cbf947ba2fee"
+   },
+   {
+    "name": "libs.zip.part03",
+    "size": 67108864,
+    "sha256": "a1667bd586a4c36fb33c9a7f102f93afce9dfd216cfb7e6126eb2a688f639d13"
+   },
+   {
+    "name": "libs.zip.part04",
+    "size": 50222372,
+    "sha256": "d56c03d6d3b20fa4634b55c2bce9f0064e32330338768917c0000399ceda0c39"
+   }
+  ]
+ },
+ "app": {
+  "file": "app.zip",
+  "size": 27187741,
+  "sha256": "08d46ea7003b88dc1ce417b1c96821915fa6bc89ae7b22ca3a9eade76e0d6940",
+  "parts": [
+   {
+    "name": "app.zip.part01",
+    "size": 27187741,
+    "sha256": "08d46ea7003b88dc1ce417b1c96821915fa6bc89ae7b22ca3a9eade76e0d6940"
+   }
+  ]
+ },
+ "3d": {
+  "file": "3d.zip",
+  "size": 95806978,
+  "sha256": "34d63cd3c49f1c0aa5be06c9e3ad8c3f50a0b1766fffda5d6dcfadd4096f59a0",
+  "parts": [
+   {
+    "name": "3d.zip.part01",
+    "size": 67108864,
+    "sha256": "e6ae1dbe57e3aec8b07fe3b9dce1ce5e3ed50bf3e270bdb81c4f948e386a2a99"
+   },
+   {
+    "name": "3d.zip.part02",
+    "size": 28698114,
+    "sha256": "1c32a693ac508de1ec76e60e4a4caeabd65522b3df4d0e15bd5536b0c82205cd"
+   }
+  ]
+ }
+}
