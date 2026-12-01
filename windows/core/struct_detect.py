@@ -103,7 +103,15 @@ def detect(path, say, device="cpu", model_dir=None, thr=0.12, cancel=None):
     post = getattr(proc, "post_process_grounded_object_detection", None)
     res = (post(out, threshold=thr, target_sizes=sizes, text_labels=[QUERIES]) if post
            else proc.post_process_object_detection(out, threshold=thr, target_sizes=sizes))[0]
-    labels = res.get("text_labels") or res.get("labels") or []
+    raw = res.get("text_labels", res.get("labels"))
+    if hasattr(raw, "tolist"):
+        raw = raw.tolist()
+    if not raw:
+        labels = []
+    elif isinstance(raw[0], (list, tuple)):
+        labels = list(raw[0])
+    else:
+        labels = list(raw)
     dets = []
     for sc, lb, bx in zip(res["scores"].tolist(), labels, res["boxes"].tolist(), strict=False):
         name = lb if isinstance(lb, str) else QUERIES[int(lb)]
