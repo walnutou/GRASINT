@@ -305,12 +305,18 @@ def _tile_easy(img, codes, grid=3, overlap=0.20):
     step_x, step_y = w / grid, h / grid
     pad_x, pad_y = step_x * overlap, step_y * overlap
     all_items = []
+    t_start = time.time()
     # сначала читаем всё фото целиком: вывеска с контекстом иногда читается лучше,
     # чем отдельный увеличенный квадрат
     try:
         all_items.extend(_easy(img, codes))
     except Exception as e:  # noqa: BLE001
         log.debug("OCR всё фото: %s", str(e)[:100])
+    # Если на целом кадре уже много уверенного текста (скриншоты, документы),
+    # плитки не нужны: это в разы медленнее и ничего не добавляет.
+    strong = sum(1 for it in all_items if float(it.get("conf") or 0) >= 0.5)
+    if strong >= 6 or max(w, h) <= 900:
+        return _merge_tiles(all_items, w, h)
     for row in range(grid):
         for col in range(grid):
             x0 = max(0, int(col * step_x - pad_x))
@@ -325,6 +331,9 @@ def _tile_easy(img, codes, grid=3, overlap=0.20):
                 scale = 0.5
             else:
                 scale = 1.0
+            if time.time() - t_start > 30:
+                log.info("OCR: бюджет времени на плитки исчерпан, остальное пропускаю")
+                break
             try:
                 items = _easy(crop, codes)
             except Exception as e:  # noqa: BLE001
