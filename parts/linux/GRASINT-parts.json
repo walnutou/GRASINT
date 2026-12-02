@@ -68,13 +68,13 @@
  },
  "app": {
   "file": "GRASINT-1.0.4-linux.zip",
-  "size": 29049419,
-  "sha256": "7b51e5901eb4c46d579f53475f48c70f1bd102b071163e761f7616467be63d29",
+  "size": 29049883,
+  "sha256": "21a3b7fba1e04f475135f14abc312f7c34d91c6c5da8c17d46c41981854d91ff",
   "parts": [
    {
     "name": "GRASINT-1.0.4-linux.zip.part01",
-    "size": 29049419,
-    "sha256": "7b51e5901eb4c46d579f53475f48c70f1bd102b071163e761f7616467be63d29"
+    "size": 29049883,
+    "sha256": "21a3b7fba1e04f475135f14abc312f7c34d91c6c5da8c17d46c41981854d91ff"
    }
   ]
  },

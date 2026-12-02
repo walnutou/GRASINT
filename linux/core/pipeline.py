@@ -113,6 +113,15 @@ def _restriction(state, locator):
     gaz = getattr(locator, "gaz", None)
     iso = hints.get("country") or pre.get("country") or None
     codes = list(pre.get("regions") or [])
+    # Вид растения: его ареал сужает поиск до регионов РФ, даже если области не отмечены вручную.
+    if not codes and str(pre.get("plant") or "").strip():
+        try:
+            from . import vegetation
+            codes = sorted(vegetation.region_codes(str(pre["plant"]).strip()))
+            if codes:
+                log.info("ареал растения %s: регионов %d", pre["plant"], len(codes))
+        except Exception as e:  # noqa: BLE001
+            log.warning("ареал растения не применён: %s", e)
     area = pre.get("area")
     city_txt = str(state.get("city") or pre.get("city") or "").strip()
     if not (iso or codes or area or city_txt) or gaz is None:
@@ -171,6 +180,30 @@ def _stage_clip(state, cfg, get_locator, emit) -> bool:
         set_step(state, 1, "fail", f"Ошибка GeoCLIP: {e}", emit)
         history.save(state)
         return False
+
+    # Подсказки из переписки: пояс, температура, погода на дату.
+    # Сопоставляем гипотезы с ближайшими городами и отбрасываем не подходящие по климату.
+    try:
+        from . import convo
+        pre = state.get("pre") or {}
+        flt = convo.build(pre)
+        gaz = getattr(locator, "gaz", None)
+        if flt is not None and gaz is not None and out.get("places"):
+            pairs = []
+            for p in out["places"]:
+                c = gaz.nearest(p["lat"], p["lon"])
+                if c:
+                    pairs.append((p, c))
+            if pairs:
+                flt.prefetch([c for _p, c in pairs])
+                kept = [p for p, c in pairs if flt(c)]
+                if kept:
+                    out["places"] = kept
+                    log.info("переписка: оставлено %d гипотез из %d", len(kept), len(pairs))
+                else:
+                    log.info("переписка: ни одна гипотеза не прошла фильтр — оставляю все")
+    except Exception as e:  # noqa: BLE001
+        log.warning("фильтр переписки не применён: %s", e)
 
     # Приоритет РФ: если включено — оставляем только координаты в границах России
     if cfg.get("prefer_russia", True):
