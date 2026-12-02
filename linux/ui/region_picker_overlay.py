@@ -138,6 +138,14 @@ class RegionPickerOverlay(Overlay):
         T.muted(top, "Страна", 11).pack(anchor="w")
         self.country_btn = T.button(top, self.country_var.get(), self._pick_country, width=300)
         self.country_btn.pack(anchor="w")
+        self.search = ctk.StringVar()
+        self.entry = ctk.CTkEntry(self.content, textvariable=self.search,
+                                  placeholder_text="Поиск области: начните печатать и нажмите Enter",
+                                  height=34, corner_radius=3, fg_color=C["card2"],
+                                  border_color=C["line"], text_color=C["text"])
+        self.entry.pack(fill="x", pady=(8, 4))
+        self.entry.bind("<KeyRelease>", lambda _e: self._filter())
+        self.entry.bind("<Return>", lambda _e: self._select_first())
         self.list_lbl = T.muted(self.content, "", 12)
         self.list_lbl.pack(anchor="w", pady=(0, 4))
 
@@ -172,15 +180,20 @@ class RegionPickerOverlay(Overlay):
             w.destroy()
         names = regions.names(self.app.gaz, iso)
         self.vars = {}
+        self._rows = {}
+        self._names = names
         for code, name in sorted(names.items(), key=lambda kv: kv[1]):
             var = ctk.BooleanVar(value=code in keep)
             self.vars[code] = var
-            ctk.CTkCheckBox(self.box, text=name, variable=var, command=self._summary, font=T.font(13),
-                            text_color=C["text"], fg_color=C["accent"], hover_color=C["accent_h"],
-                            border_color=C["line"], checkmark_color="#0b0d12").pack(anchor="w", pady=2, padx=6)
+            cb = ctk.CTkCheckBox(self.box, text=name, variable=var, command=self._summary, font=T.font(13),
+                                 text_color=C["text"], fg_color=C["accent"], hover_color=C["accent_h"],
+                                 border_color=C["line"], checkmark_color="#0b0d12")
+            cb.pack(anchor="w", pady=2, padx=6)
+            self._rows[code] = cb
         if not names:
             T.muted(self.box, "Для этой страны в справочнике нет делений на области.", 12).pack(pady=20)
         self._list_iso = iso
+        self._filter()
         country = self.country_var.get()
         self.list_lbl.configure(text=("Области РФ" if iso == "RU" and self._country_iso() is None else f"Области: {country}")
                                 + f" — {len(names)}")
@@ -188,6 +201,28 @@ class RegionPickerOverlay(Overlay):
     def build_footer(self):
         T.button(self.footer, "Применить", self._apply, "primary", width=140).pack(side="right", padx=(8, 0))
         T.button(self.footer, "Отмена", self.close, "quiet", width=110).pack(side="right")
+
+    def _filter(self):
+        """Показывает только области, в названии которых есть введённый текст."""
+        q = (self.search.get() if hasattr(self, "search") else "").strip().lower()
+        for code, w in getattr(self, "_rows", {}).items():
+            name = self._names.get(code, "").lower()
+            show = (not q) or (q in name)
+            if show and not w.winfo_manager():
+                w.pack(anchor="w", pady=2, padx=6)
+            elif not show and w.winfo_manager():
+                w.pack_forget()
+
+    def _select_first(self):
+        """Enter в поиске отмечает первую подходящую область."""
+        q = self.search.get().strip().lower()
+        if not q:
+            return
+        for code, name in sorted(getattr(self, "_names", {}).items(), key=lambda kv: kv[1]):
+            if q in name.lower():
+                self.vars[code].set(True)
+                self._summary()
+                return
 
     def _selected(self):
         return [c for c, v in self.vars.items() if v.get()]
