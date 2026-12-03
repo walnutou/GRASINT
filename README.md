@@ -122,7 +122,9 @@ Keys are entered in **Settings → API keys** and stored locally only. Without k
 
 - Photos and EXIF are processed on your computer.
 - If PlantNet is enabled, only the plant crop is sent — re-encoded without EXIF/GPS. OCR.space receives a re-encoded JPEG without metadata.
-- No accounts, no telemetry, no data sent to the developer.
+- No accounts, no hidden telemetry, no data sent to the developer.
+- On startup the app checks GitHub Releases (~1.2 s after launch, then every 5 minutes). You can disable it: **Settings → Update → “Check for updates automatically”**.
+- During analysis the app may contact OSM/Overpass, Nominatim, Open-Meteo, Mapillary and other services — only for enabled checks. For fully offline work, disable network checks and use pre-downloaded models.
 - History, logs and cache stay in the app folder and can be cleared in Settings.
 
 ## Windows fixes in `windows/`

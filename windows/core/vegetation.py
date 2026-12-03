@@ -51,12 +51,18 @@ def by_kind() -> dict:
     return out
 
 
+def _norm(text: str) -> str:
+    """Поиск без учёта ё/е: «береза» находит «берёза»."""
+    return (text or "").lower().replace("ё", "е").strip()
+
+
 def search(text: str) -> list:
     """Простой поиск по названию или латинскому имени."""
-    t = (text or "").lower().strip()
+    t = _norm(text)
     if not t:
         return load()
-    return [p for p in load() if t in p["name"].lower() or t in p.get("latin", "").lower() or t in p["id"].lower()]
+    return [p for p in load()
+            if t in _norm(p["name"]) or t in _norm(p.get("latin", "")) or t in _norm(p["id"])]
 
 
 def region_codes(pid: str) -> set:

@@ -67,6 +67,8 @@ def is_newer(version: str, current: str | None = None) -> bool:
 
 def check(cfg: dict) -> dict | None:
     """Вернуть описание обновления, если последний релиз новее текущей версии."""
+    if (cfg or {}).get("offline_mode") or (cfg or {}).get("check_updates") is False:
+        return None
     api = _api(cfg)
     if not api:
         return None

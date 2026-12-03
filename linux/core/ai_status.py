@@ -103,8 +103,13 @@ def status(cfg: dict) -> list[dict]:
     out = []
     for key, name, repos, required in COMPONENTS:
         if key == "geoclip":
-            ready = _module("geoclip")
-            detail = "пакет geoclip" if not ready else "готово"
+            if not _module("geoclip"):
+                ready, detail = False, "пакет geoclip"
+            else:
+                clip_ok = any(_repo_ready(root, "openai/clip-vit-large-patch14", "config.json")
+                              for root in roots)
+                ready = clip_ok
+                detail = "готово" if clip_ok else "пакет есть, нет CLIP ViT-L/14"
         elif key == "easyocr":
             ready = _easyocr_ready()
             detail = "модели EasyOCR" if not ready else "готово"

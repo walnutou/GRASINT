@@ -902,8 +902,9 @@ def gui():
                                                      state="normal")))
             except Exception as e:  # noqa: BLE001
                 state["running"] = False
+                msg = str(e)
                 root.after(0, lambda: (stat.configure(text="Ошибка"),
-                                       log(e),
+                                       log(msg),
                                        nxt.configure(text="Повторить", fill=P["accent"],
                                                      state="normal")))
 

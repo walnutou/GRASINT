@@ -242,6 +242,7 @@ class SettingsPage(T.Page):
         self.upd_repo_var = ctk.StringVar(value=cfg.get("update_repo", ""))
         self.upd_repo_var.trace_add("write", lambda *_: self._set("update_repo", self.upd_repo_var.get().strip()))
         T.entry(feed_col, 620, textvariable=self.upd_repo_var).pack(anchor="w")
+        self._switch(body, 0, "Проверять обновления автоматически", "check_updates", pad=18)
 
         # =========================================================
         # 4. КЛЮЧИ API

@@ -84,6 +84,7 @@ DEFAULT_CFG = {
     "ais_provider": "aisstream", "aisstream_key": "", "ais_radius_km": 20,
     # обновления с GitHub Releases
     "update_repo": "walnutou/GRASINT",
+    "check_updates": True,
 }
 MAX_FILES = 1
 # Все инструменты остаются в боковой панели, но сгруппированы.
@@ -1316,6 +1317,8 @@ class App(ctk.CTk, TkinterDnD.DnDWrapper):
 
     def _check_updates_async(self):
         cfg = dict(self.cfg)
+        if cfg.get("offline_mode") or cfg.get("check_updates") is False:
+            return
 
         def work():
             body = None

@@ -1,0 +1,12 @@
+# Необязательные пакеты для отдельных функций.
+# Базовый запуск и анализ работают без них; кнопки/вкладки просто сообщат,
+# что функция недоступна.
+#
+# Установка:
+#   linux/.venv/bin/python -m pip install -r requirements-optional.txt
+
+easyocr>=1.7,<2          # офлайн-OCR (модели скачиваются отдельно)
+pillow-heif>=0.18,<2     # HEIC/HEIF с iPhone
+pytesseract>=0.3,<1      # запасной OCR, нужен системный tesseract
+pyopensky>=1.0,<3        # архив треков OpenSky (тянет pandas/trino)
+ultralytics>=8.2,<9      # YOLO для дорог/ЖД; лицензия AGPL-3.0, не входит в коммерческую сборку
